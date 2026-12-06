@@ -296,15 +296,16 @@ fun Foot(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-fun BcaLogo(size: Dp) {
-    Image(painterResource(R.drawable.logo_bca), contentDescription = tr("Công an hiệu", "Public Security emblem"), modifier = Modifier.size(size))
+fun CtsLogo(size: Dp) {
+    // The CTS Lab mark is wider than tall, so it keeps its own ratio.
+    Image(painterResource(R.drawable.logo_cts), contentDescription = "CTS Lab", modifier = Modifier.height(size).aspectRatio(348f / 240f))
 }
 
 /** Sponsor and developer, side by side. */
 @Composable
 fun PartnerStrip(modifier: Modifier = Modifier, inset: Dp = 16.dp) {
     Row(modifier.fillMaxWidth().padding(horizontal = inset).height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
-        Partner({ BcaLogo(52.dp) }, tr("Đơn vị tài trợ", "Sponsor"), tr("Bộ Công an", "Ministry of Public Security"), Modifier.weight(1f))
+        Partner({ CtsLogo(52.dp) }, tr("Đơn vị tài trợ", "Sponsor"), "CTS Lab", Modifier.weight(1f))
         Box(Modifier.padding(vertical = 8.dp).width(1.dp).fillMaxHeight().background(Fp.Line))
         Partner({ PtitLogo(52.dp) }, tr("Đơn vị phát triển", "Developer"), tr("Học viện Công nghệ Bưu chính Viễn thông", "Posts and Telecoms Institute of Technology"), Modifier.weight(1f))
     }
@@ -313,7 +314,7 @@ fun PartnerStrip(modifier: Modifier = Modifier, inset: Dp = 16.dp) {
 @Composable
 private fun Partner(logo: @Composable () -> Unit, role: String, name: String, modifier: Modifier) {
     Column(modifier.padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        logo()
+        Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) { logo() }
         Text(role, style = FpType.Small, color = Fp.Ink2, modifier = Modifier.padding(top = 8.dp))
         Text(name, style = FpType.Label.copy(fontWeight = FontWeight.SemiBold), textAlign = TextAlign.Center)
     }
@@ -324,11 +325,11 @@ private fun Partner(logo: @Composable () -> Unit, role: String, name: String, mo
 fun PartnerRows() {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         listOf<Triple<@Composable () -> Unit, String, String>>(
-            Triple({ BcaLogo(48.dp) }, tr("Đơn vị tài trợ", "Sponsor"), tr("Bộ Công an", "Ministry of Public Security")),
+            Triple({ CtsLogo(48.dp) }, tr("Đơn vị tài trợ", "Sponsor"), "CTS Lab"),
             Triple({ PtitLogo(48.dp) }, tr("Đơn vị phát triển", "Developer"), tr("Học viện Công nghệ\nBưu chính Viễn thông", "Posts and Telecoms Institute of Technology")),
         ).forEach { (logo, role, name) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                logo()
+                Box(Modifier.width(64.dp), contentAlignment = Alignment.Center) { logo() }
                 Column(Modifier.weight(1f)) {
                     Text(role, style = FpType.Small, color = Fp.Ink2)
                     Text(name, style = FpType.Label.copy(fontWeight = FontWeight.SemiBold))
