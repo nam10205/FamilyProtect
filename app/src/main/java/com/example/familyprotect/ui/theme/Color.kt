@@ -2,40 +2,31 @@ package com.example.familyprotect.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Men lam Bát Tràng: cobalt on a cool glaze white. Red son is for danger only.
+// Solid civic red on neutral grey surfaces. Status colours are kept for status only.
 object Fp {
-    val Glaze = Color(0xFFF4F6F8)
-    val Glaze2 = Color(0xFFE8EDF4)
+    val Bg = Color(0xFFF2F3F5)
     val White = Color(0xFFFFFFFF)
 
-    val Lam = Color(0xFF173A8A)
-    val LamDeep = Color(0xFF0F2557)
-    val LamPress = Color(0xFF122F72)
-    val LamSoft = Color(0xFFC9D6F2)
-    val LamTint = Color(0xFFE4EBF8)
-    val Rim = Color(0xFF8FA8DC)
+    val Brand = Color(0xFFC8161D)
+    val BrandDark = Color(0xFFA11117)
+    val BrandTint = Color(0xFFFCEBEC)
 
-    val Ink = Color(0xFF14213D)
-    val Ink2 = Color(0xFF46546F)
-    val Ink3 = Color(0xFF536078)
-    val Line = Color(0xFFDDE3EE)
-    val Line2 = Color(0xFFC7D0E0)
+    val Ink = Color(0xFF1C1C1E)
+    val Ink2 = Color(0xFF5B5F66)
+    val Ink3 = Color(0xFF8A8D93)
+    val Line = Color(0xFFE4E6EA)
+    val Bar = Color(0xFFC9CCD1)
 
-    val Son = Color(0xFFB3261E)
-    val SonPress = Color(0xFF931F18)
-    val SonTint = Color(0xFFFBE9E7)
-    val SonInk = Color(0xFF8C1D17)
+    val Ok = Color(0xFF1E7B3C)
+    val OkTint = Color(0xFFE6F4EA)
+    val Warn = Color(0xFFB45309)
+    val WarnTint = Color(0xFFFFF1DD)
+    val Info = Color(0xFF1D4ED8)
+    val InfoTint = Color(0xFFE8EEFC)
 
-    val Amber = Color(0xFF8A5A00)
-    val AmberTint = Color(0xFFFFF3D6)
-
-    val Ok = Color(0xFF1E7D4F)
-    val OkDot = Color(0xFF5FD38D)
-    val OkTint = Color(0xFFE1F2E8)
-
-    val Night = Color(0xFF11161F)
-    val Night2 = Color(0xFF1B2230)
-    val NightSub = Color(0xFFAEB8CC)
-
-    val Focus = Color(0xFFF2B705)
+    val Night = Color(0xFF121418)
+    val Night2 = Color(0xFF24272D)
+    val NightSub = Color(0xFFAEB4BE)
+    val CallGreen = Color(0xFF2E9E5B)
+    val CallRed = Color(0xFFD93025)
 }

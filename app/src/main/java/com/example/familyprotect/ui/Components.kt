@@ -1,26 +1,13 @@
 package com.example.familyprotect.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -30,297 +17,321 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.familyprotect.R
 import com.example.familyprotect.ui.theme.Fp
 import com.example.familyprotect.ui.theme.FpType
 
-/* ---------- Header band with the double glaze rim ---------- */
+val CardShape = RoundedCornerShape(12.dp)
+
+/* ---------- Brand ---------- */
+
+/** App mark: white shield with a check on a red rounded square (or the reverse on red). */
+@Composable
+fun AppMark(size: Dp, onRed: Boolean = false) {
+    Box(
+        Modifier.size(size).background(if (onRed) Fp.White else Fp.Brand, RoundedCornerShape(size * .24f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(FpIcons.ShieldFill, null, tint = if (onRed) Fp.Brand else Fp.White, modifier = Modifier.size(size * .66f))
+        Icon(FpIcons.Check, null, tint = if (onRed) Fp.White else Fp.Brand, modifier = Modifier.size(size * .3f).offset(y = -(size * .01f)))
+    }
+}
 
 @Composable
-fun RimHeader(
-    modifier: Modifier = Modifier,
-    color: Color = Fp.Lam,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(color)
-            .drawBehind {
-                val y1 = size.height - 13.dp.toPx()
-                val y2 = size.height - 8.dp.toPx()
-                drawLine(Fp.Rim.copy(alpha = .55f), Offset(0f, y1), Offset(size.width, y1), 1.dp.toPx())
-                drawLine(Fp.Rim, Offset(0f, y2), Offset(size.width, y2), 1.5.dp.toPx())
-            }
-            .statusBarsPadding()
-            .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 30.dp),
-        content = content,
+fun PtitLogo(size: Dp) {
+    Image(
+        painterResource(R.drawable.logo_ptit),
+        contentDescription = tr("Logo Học viện Công nghệ Bưu chính Viễn thông", "PTIT logo"),
+        modifier = Modifier.size(size).clip(RoundedCornerShape(6.dp)),
     )
 }
 
-/** VI / EN pill. The pill is 44dp tall but the touch box is 56dp. */
+/* ---------- Bars ---------- */
+
 @Composable
-fun LangSwitch(lang: Lang, onChange: (Lang) -> Unit, modifier: Modifier = Modifier) {
+fun AppBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
-        modifier
-            .height(44.dp)
-            .border(1.5.dp, Fp.Rim, CircleShape),
+        Modifier.fillMaxWidth().background(Fp.Brand).statusBarsPadding().height(60.dp).padding(end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Lang.entries.forEach { l ->
-            val on = l == lang
-            Box(
-                Modifier
-                    .height(56.dp)
-                    .width(56.dp)
-                    .semantics { selected = on; contentDescription = if (l == Lang.VI) "Tiếng Việt" else "English" }
-                    .clickable(role = Role.Tab) { onChange(l) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier
-                        .height(44.dp)
-                        .width(56.dp)
-                        .background(if (on) Fp.White else Color.Transparent, CircleShape),
-                    contentAlignment = Alignment.Center,
+        if (onBack != null) IconBtn(FpIcons.Back, tr("Quay lại", "Back"), onBack) else Spacer(Modifier.width(16.dp))
+        Text(
+            title, style = FpType.Headline.copy(fontSize = 20.sp), color = Fp.White,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        actions()
+    }
+}
+
+@Composable
+fun IconBtn(icon: ImageVector, label: String, onClick: () -> Unit, tint: Color = Fp.White, badge: Boolean = false) {
+    Box(
+        Modifier.size(56.dp).semantics { contentDescription = label }.clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(26.dp))
+        if (badge) Box(Modifier.offset(9.dp, (-9).dp).size(10.dp).background(Color(0xFFFFC53D), CircleShape))
+    }
+}
+
+enum class Tab { Home, Activity, Family, Settings }
+
+@Composable
+fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Fp.White)) {
+        Divider()
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp)) {
+            listOf(
+                Triple(Tab.Home, FpIcons.Home, tr("Trang chủ", "Home")),
+                Triple(Tab.Activity, FpIcons.Clock, tr("Hoạt động", "Activity")),
+                Triple(Tab.Family, FpIcons.Users, tr("Người thân", "Family")),
+                Triple(Tab.Settings, FpIcons.Gear, tr("Cài đặt", "Settings")),
+            ).forEach { (tab, icon, label) ->
+                val on = tab == current
+                val c = if (on) Fp.Brand else Fp.Ink2
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.clickable(role = Role.Tab) { onSelect(tab) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(
-                        if (l == Lang.VI) "VI" else "EN",
-                        style = FpType.Label.copy(fontWeight = FontWeight.Bold),
-                        color = if (on) Fp.Lam else Fp.LamSoft,
-                    )
+                    Icon(icon, null, tint = c, modifier = Modifier.size(25.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Text(label, style = FpType.Small.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium), color = c, maxLines = 1)
                 }
             }
         }
     }
 }
 
-@Composable
-fun BackLink(onClick: () -> Unit) {
-    Row(
-        Modifier
-            .heightIn(min = 56.dp)
-            .padding(end = 12.dp)
-            .clickable(role = Role.Button, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(FpIcons.Back, null, tint = Fp.LamSoft, modifier = Modifier.size(26.dp))
-        Text(tr("Quay lại", "Back"), style = FpType.Body.copy(fontWeight = FontWeight.SemiBold), color = Fp.LamSoft)
-    }
-}
-
 /* ---------- Buttons ---------- */
 
-enum class Tone { Lam, Son, Line, LineSon }
+enum class Tone { Primary, Outline, Neutral, OnRed }
 
 @Composable
 fun FpButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tone: Tone = Tone.Lam,
-    big: Boolean = false,
+    tone: Tone = Tone.Primary,
     icon: ImageVector? = null,
-    compact: Boolean = false,
+    big: Boolean = false,
 ) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val (bg, fg, border) = when (tone) {
-        Tone.Lam -> Triple(if (pressed) Fp.LamPress else Fp.Lam, Fp.White, null)
-        Tone.Son -> Triple(if (pressed) Fp.SonPress else Fp.Son, Fp.White, null)
-        Tone.Line -> Triple(if (pressed) Fp.LamTint else Fp.White, Fp.Lam, Fp.Lam)
-        Tone.LineSon -> Triple(if (pressed) Fp.SonTint else Fp.White, Fp.Son, Fp.Son)
+        Tone.Primary -> Triple(if (pressed) Fp.BrandDark else Fp.Brand, Fp.White, null)
+        Tone.Outline -> Triple(if (pressed) Fp.BrandTint else Fp.White, Fp.Brand, Fp.Brand)
+        Tone.Neutral -> Triple(if (pressed) Fp.Line else Fp.Bg, Fp.Ink, null)
+        Tone.OnRed -> Triple(if (pressed) Fp.BrandTint else Fp.White, Fp.Brand, null)
     }
-    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = if (big) 76.dp else 60.dp)
-            .scale(if (pressed) .98f else 1f)
-            .background(bg, shape)
-            .then(if (border != null) Modifier.border(BorderStroke(1.5.dp, border), shape) else Modifier)
+            .heightIn(min = if (big) 60.dp else 56.dp)
+            .clip(CardShape)
+            .background(bg)
+            .then(if (border != null) Modifier.border(BorderStroke(1.dp, border), CardShape) else Modifier)
             .clickable(interactionSource = src, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (compact) 8.dp else 18.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(if (big) 26.dp else 24.dp))
-        Text(
-            text,
-            style = if (big) FpType.ButtonBig else if (compact) FpType.Button.copy(fontSize = 17.sp) else FpType.Button,
-            color = fg, textAlign = TextAlign.Center,
-        )
+        if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
+        Text(text, style = if (big) FpType.Button.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold) else FpType.Button, color = fg, textAlign = TextAlign.Center)
     }
 }
 
+/** Round call button, 48dp disc inside a 56dp touch box. */
 @Composable
-fun QuickButton(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, son: Boolean = false) {
-    FpButton(text, onClick, modifier.heightIn(min = 64.dp), tone = if (son) Tone.LineSon else Tone.Line, icon = icon, compact = true)
-}
-
-/** Round lam (or son) phone button, 56dp. */
-@Composable
-fun RingButton(label: String, onClick: () -> Unit, son: Boolean = false) {
+fun CallButton(label: String, onClick: () -> Unit) {
     Box(
-        Modifier
-            .size(56.dp)
-            .background(if (son) Fp.Son else Fp.Lam, CircleShape)
-            .semantics { contentDescription = label }
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(FpIcons.Phone, null, tint = Fp.White, modifier = Modifier.size(24.dp)) }
-}
-
-/* ---------- The bowl: GỌI CON seen from above ---------- */
-
-@Composable
-fun BowlCallButton(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val src = remember { MutableInteractionSource() }
-    val pressed by src.collectIsPressedAsState()
-    val en = LocalLang.current == Lang.EN
-    Box(
-        modifier
-            .size(236.dp)
-            .border(2.dp, Fp.Lam, CircleShape),
+        Modifier.size(56.dp).semantics { contentDescription = label }.clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(216.dp).border(1.dp, Fp.Lam, CircleShape), contentAlignment = Alignment.Center) {
-            Column(
-                Modifier
-                    .size(190.dp)
-                    .scale(if (pressed) .96f else 1f)
-                    .shadow(18.dp, CircleShape, ambientColor = Fp.LamDeep, spotColor = Fp.LamDeep)
-                    .background(if (pressed) Fp.LamPress else Fp.Lam, CircleShape)
-                    .clickable(interactionSource = src, indication = null, role = Role.Button, onClick = onClick),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(FpIcons.Phone, null, tint = Fp.White, modifier = Modifier.size(34.dp))
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    tr("GỌI CON", "CALL MY\nCHILD"),
-                    style = FpType.ButtonBig.copy(fontSize = if (en) 23.sp else 28.sp, lineHeight = if (en) 26.sp else 32.sp),
-                    color = Fp.White,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(name, style = FpType.Label, color = Fp.LamSoft)
-            }
+        Box(Modifier.size(48.dp).background(Fp.Brand, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(FpIcons.Phone, null, tint = Fp.White, modifier = Modifier.size(22.dp))
         }
     }
 }
 
-/* ---------- Small parts ---------- */
-
-enum class DotTone { Lam, Son, Amber, Ok }
+/* ---------- Surfaces and rows ---------- */
 
 @Composable
-fun IconDot(icon: ImageVector, tone: DotTone = DotTone.Lam, size: Dp = 40.dp) {
+fun FpCard(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(CardShape).background(Fp.White).padding(padding),
+        content = content,
+    )
+}
+
+@Composable
+fun SectionHeader(text: String, action: String? = null, onAction: () -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 22.dp, bottom = 6.dp).heightIn(min = 40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = FpType.Title.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+        if (action != null) {
+            Text(
+                action, style = FpType.Label.copy(fontWeight = FontWeight.SemiBold), color = Fp.Brand,
+                modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 12.dp, vertical = 13.dp),
+            )
+        }
+    }
+}
+
+enum class TileTone { Brand, Ok, Warn, Info, Gray }
+
+@Composable
+fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Brand, size: Dp = 44.dp) {
     val (bg, fg) = when (tone) {
-        DotTone.Lam -> Fp.LamTint to Fp.Lam
-        DotTone.Son -> Fp.SonTint to Fp.Son
-        DotTone.Amber -> Fp.AmberTint to Fp.Amber
-        DotTone.Ok -> Fp.OkTint to Fp.Ok
+        TileTone.Brand -> Fp.BrandTint to Fp.Brand
+        TileTone.Ok -> Fp.OkTint to Fp.Ok
+        TileTone.Warn -> Fp.WarnTint to Fp.Warn
+        TileTone.Info -> Fp.InfoTint to Fp.Info
+        TileTone.Gray -> Fp.Bg to Fp.Ink2
     }
-    Box(Modifier.size(size).background(bg, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = fg, modifier = Modifier.size(size / 2))
+    Box(Modifier.size(size).background(bg, RoundedCornerShape(size * .26f)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = fg, modifier = Modifier.size(size * .52f))
     }
 }
 
 @Composable
-fun HRule(color: Color = Fp.Line) {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(color))
+fun Divider(start: Dp = 0.dp) {
+    Box(Modifier.padding(start = start).fillMaxWidth().height(1.dp).background(Fp.Line))
 }
 
+/** Standard list row inside a card. A row with onClick and no trailing content gets a chevron. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = FpType.Title, modifier = modifier)
-}
-
-@Composable
-fun Section(modifier: Modifier = Modifier, top: Dp = 34.dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = top), content = content)
-}
-
-/** A ruled list row: icon, text, trailing content. */
-@Composable
-fun RuleRow(icon: ImageVector, tone: DotTone, text: String, trailing: (@Composable RowScope.() -> Unit)? = null) {
+fun ListRow(
+    title: String,
+    sub: String? = null,
+    icon: ImageVector? = null,
+    tone: TileTone = TileTone.Brand,
+    onClick: (() -> Unit)? = null,
+    divider: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     Column {
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 15.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            IconDot(icon, tone)
-            Text(text, style = FpType.Body, modifier = Modifier.weight(1f))
-            trailing?.invoke(this)
+            if (icon != null) IconTile(icon, tone)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = FpType.Body.copy(fontWeight = FontWeight.SemiBold))
+                if (sub != null) Text(sub, style = FpType.Label, color = Fp.Ink2, modifier = Modifier.padding(top = 2.dp))
+            }
+            when {
+                trailing != null -> trailing()
+                onClick != null -> Icon(FpIcons.Chevron, null, tint = Fp.Ink3, modifier = Modifier.size(22.dp))
+            }
         }
-        HRule()
+        if (divider) Divider(start = if (icon != null) 74.dp else 16.dp)
     }
+}
+
+@Composable
+fun StatusPill(text: String, tone: TileTone = TileTone.Ok) {
+    val (bg, fg) = when (tone) {
+        TileTone.Ok -> Fp.OkTint to Fp.Ok
+        TileTone.Warn -> Fp.WarnTint to Fp.Warn
+        TileTone.Info -> Fp.InfoTint to Fp.Info
+        TileTone.Gray -> Fp.Bg to Fp.Ink2
+        TileTone.Brand -> Fp.BrandTint to Fp.Brand
+    }
+    Row(
+        Modifier.background(bg, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(8.dp).background(fg, CircleShape))
+        Text(text, style = FpType.Small.copy(fontWeight = FontWeight.SemiBold), color = fg)
+    }
+}
+
+/** Numbered step, used where order matters. */
+@Composable
+fun StepLine(n: Int, text: String) {
+    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(26.dp).background(Fp.Brand, CircleShape), contentAlignment = Alignment.Center) {
+            Text("$n", style = FpType.Small.copy(fontWeight = FontWeight.Bold), color = Fp.White)
+        }
+        Text(text, style = FpType.Body, color = Fp.Ink, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = FpType.Label, color = Fp.Ink2, modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
 }
 
 /** Fixed footer for full-page alerts. */
 @Composable
 fun Foot(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().background(Fp.White).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )
 }
 
-/* ---------- Bottom nav ---------- */
+@Composable
+fun BcaLogo(size: Dp) {
+    Image(painterResource(R.drawable.logo_bca), contentDescription = tr("Công an hiệu", "Public Security emblem"), modifier = Modifier.size(size))
+}
 
-enum class Tab { Today, Week, Family }
+/** Sponsor and developer, side by side. */
+@Composable
+fun PartnerStrip(modifier: Modifier = Modifier, inset: Dp = 16.dp) {
+    Row(modifier.fillMaxWidth().padding(horizontal = inset).height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
+        Partner({ BcaLogo(52.dp) }, tr("Đơn vị tài trợ", "Sponsor"), tr("Bộ Công an", "Ministry of Public Security"), Modifier.weight(1f))
+        Box(Modifier.padding(vertical = 8.dp).width(1.dp).fillMaxHeight().background(Fp.Line))
+        Partner({ PtitLogo(52.dp) }, tr("Đơn vị phát triển", "Developer"), tr("Học viện Công nghệ Bưu chính Viễn thông", "Posts and Telecoms Institute of Technology"), Modifier.weight(1f))
+    }
+}
 
 @Composable
-fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Fp.White)) {
-        HRule()
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(80.dp)) {
-            listOf(
-                Triple(Tab.Today, FpIcons.Home, tr("Hôm nay", "Today")),
-                Triple(Tab.Week, FpIcons.Chart, tr("Tuần này", "This week")),
-                Triple(Tab.Family, FpIcons.Users, tr("Gia đình", "Family")),
-            ).forEach { (tab, icon, label) ->
-                val on = tab == current
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .height(80.dp)
-                        .semantics { selected = on }
-                        .clickable(role = Role.Tab) { onSelect(tab) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Box(
-                        Modifier.size(width = 64.dp, height = 34.dp).background(if (on) Fp.LamTint else Color.Transparent, RoundedCornerShape(17.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(icon, null, tint = if (on) Fp.Lam else Fp.Ink2, modifier = Modifier.size(24.dp)) }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        label,
-                        style = FpType.Label.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
-                        color = if (on) Fp.Lam else Fp.Ink2,
-                    )
+private fun Partner(logo: @Composable () -> Unit, role: String, name: String, modifier: Modifier) {
+    Column(modifier.padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        logo()
+        Text(role, style = FpType.Small, color = Fp.Ink2, modifier = Modifier.padding(top = 8.dp))
+        Text(name, style = FpType.Label.copy(fontWeight = FontWeight.SemiBold), textAlign = TextAlign.Center)
+    }
+}
+
+/** Sponsor and developer as two rows, for narrow cards. */
+@Composable
+fun PartnerRows() {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf<Triple<@Composable () -> Unit, String, String>>(
+            Triple({ BcaLogo(48.dp) }, tr("Đơn vị tài trợ", "Sponsor"), tr("Bộ Công an", "Ministry of Public Security")),
+            Triple({ PtitLogo(48.dp) }, tr("Đơn vị phát triển", "Developer"), tr("Học viện Công nghệ\nBưu chính Viễn thông", "Posts and Telecoms Institute of Technology")),
+        ).forEach { (logo, role, name) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                logo()
+                Column(Modifier.weight(1f)) {
+                    Text(role, style = FpType.Small, color = Fp.Ink2)
+                    Text(name, style = FpType.Label.copy(fontWeight = FontWeight.SemiBold))
                 }
             }
         }

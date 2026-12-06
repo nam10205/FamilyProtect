@@ -18,21 +18,21 @@ val BeVietnam = FontFamily(
 
 private val base = TextStyle(fontFamily = BeVietnam, color = Fp.Ink)
 
-// Body text never drops below 17sp; labels sit at 16sp.
+// Older readers: body text 17sp, nothing a user must read below 16sp.
 object FpType {
-    val Display = base.copy(fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
-    val Figure = base.copy(fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum")
-    val Headline = base.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
-    val Title = base.copy(fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-    val BodyLarge = base.copy(fontSize = 19.sp, lineHeight = 28.sp)
+    val Display = base.copy(fontSize = 26.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold)
+    val Figure = base.copy(fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+    val Headline = base.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+    val Title = base.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
     val Body = base.copy(fontSize = 17.sp, lineHeight = 25.sp)
-    val Label = base.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
-    val Button = base.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-    val ButtonBig = base.copy(fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.2.sp)
+    val Label = base.copy(fontSize = 16.sp, lineHeight = 22.sp)
+    val Small = base.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+    val Button = base.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
 }
 
 val Typography = Typography(
     bodyLarge = FpType.Body,
     bodyMedium = FpType.Body,
+    titleLarge = FpType.Headline,
     labelLarge = FpType.Button,
 )

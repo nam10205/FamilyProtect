@@ -19,10 +19,10 @@ val LocalLang = staticCompositionLocalOf { Lang.VI }
 @ReadOnlyComposable
 fun tr(vi: String, en: String): String = if (LocalLang.current == Lang.VI) vi else en
 
-/** Turns **bold** markers into bold lam spans, for verdict sentences. */
+/** Turns **bold** markers into bold spans, for verdict sentences. */
 fun rich(text: String): AnnotatedString = buildAnnotatedString {
     text.split("**").forEachIndexed { i, part ->
-        if (i % 2 == 1) withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Fp.Lam)) { append(part) }
+        if (i % 2 == 1) withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Fp.Ink)) { append(part) }
         else append(part)
     }
 }

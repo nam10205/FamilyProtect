@@ -34,11 +34,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.example.familyprotect.ui.screens.ApkScreen
+import com.example.familyprotect.ui.screens.BankScreen
+import com.example.familyprotect.ui.screens.BlockedCallScreen
+import com.example.familyprotect.ui.screens.BrowserScreen
+import com.example.familyprotect.ui.screens.ChatScreen
 import com.example.familyprotect.ui.screens.CallingScreen
 import com.example.familyprotect.ui.screens.ConsentScreen
 import com.example.familyprotect.ui.screens.DontPayScreen
@@ -47,18 +52,27 @@ import com.example.familyprotect.ui.screens.InCallScreen
 import com.example.familyprotect.ui.screens.IncomingScreen
 import com.example.familyprotect.ui.screens.LinkBlockedScreen
 import com.example.familyprotect.ui.screens.LostMoneyScreen
-import com.example.familyprotect.ui.screens.TodayScreen
-import com.example.familyprotect.ui.screens.WeekScreen
+import com.example.familyprotect.ui.screens.ActivityScreen
+import com.example.familyprotect.ui.screens.GuideScreen
+import com.example.familyprotect.ui.screens.HomeScreen
+import com.example.familyprotect.ui.screens.SettingsScreen
 import com.example.familyprotect.ui.screens.ZaloScreen
 import com.example.familyprotect.ui.theme.Fp
 import com.example.familyprotect.ui.theme.FpType
 import kotlinx.coroutines.delay
 
 enum class Screen(val darkTop: Boolean = true, val darkBottom: Boolean = false) {
-    Consent, Today, Week, Family,
-    Incoming(darkBottom = true), InCall(darkBottom = true), Zalo(darkBottom = true), Calling(darkBottom = true),
-    DontPay, Link(darkTop = false), Apk, Lost,
+    Consent(darkTop = false), Home, Activity, Family, Settings, Guide,
+    Incoming, InCall(darkBottom = true), Zalo, Calling(darkBottom = true),
+    DontPay(darkTop = false), Link(darkTop = false), Apk, Lost,
+    Blocked, Chat, Browser(darkTop = false), Bank,
 }
+
+/** Which scam the chat illustration plays out. */
+enum class ChatFlow { Call, Link, Apk }
+
+/** Commands sent with `adb shell am start --es demo <name>` to set up a scene for the demo video. */
+object DemoBus { var cmd by mutableStateOf<String?>(null) }
 
 /** Where a call to the child started. It decides what the calling screen lists as already done. */
 enum class CallSource { Home, Call, Ble, Zalo }
@@ -66,7 +80,7 @@ enum class CallSource { Home, Call, Ble, Zalo }
 class AppState(private val prefs: android.content.SharedPreferences) {
     var lang by mutableStateOf(if (prefs.getString("lang", "vi") == "en") Lang.EN else Lang.VI)
         private set
-    var screen by mutableStateOf(if (prefs.getBoolean("consented", false)) Screen.Today else Screen.Consent)
+    var screen by mutableStateOf(if (prefs.getBoolean("consented", false)) Screen.Home else Screen.Consent)
         private set
     var callSource by mutableStateOf(CallSource.Home)
         private set
@@ -74,7 +88,25 @@ class AppState(private val prefs: android.content.SharedPreferences) {
         private set
     var toastId by mutableIntStateOf(0)
         private set
-    private var prev = Screen.Today
+    var chatFlow by mutableStateOf(ChatFlow.Call)
+        private set
+    private var prev = Screen.Home
+
+    fun chat(f: ChatFlow) { chatFlow = f; prev = Screen.Home; screen = Screen.Chat }
+
+    fun demo(cmd: String) {
+        when (cmd) {
+            "home" -> { prev = Screen.Home; screen = Screen.Home }
+            "blocked" -> go(Screen.Blocked)
+            "incoming" -> go(Screen.Incoming)
+            "incall" -> go(Screen.InCall)
+            "chat_call" -> chat(ChatFlow.Call)
+            "chat_link" -> chat(ChatFlow.Link)
+            "chat_apk" -> chat(ChatFlow.Apk)
+            "vi" -> changeLang(Lang.VI)
+            "en" -> changeLang(Lang.EN)
+        }
+    }
 
     fun changeLang(l: Lang) { lang = l; prefs.edit().putString("lang", if (l == Lang.EN) "en" else "vi").apply() }
 
@@ -85,13 +117,13 @@ class AppState(private val prefs: android.content.SharedPreferences) {
 
     fun call(source: CallSource) { callSource = source; go(Screen.Calling) }
 
-    fun agree() { prefs.edit().putBoolean("consented", true).apply(); go(Screen.Today) }
+    fun agree() { prefs.edit().putBoolean("consented", true).apply(); go(Screen.Home) }
 
     fun back() {
         screen = when (screen) {
-            Screen.Today, Screen.Consent -> screen
-            Screen.Lost -> if (prev != Screen.Lost) prev else Screen.Today
-            else -> Screen.Today
+            Screen.Home, Screen.Consent -> screen
+            Screen.Lost, Screen.Guide, Screen.Apk -> if (prev != screen) prev else Screen.Home
+            else -> Screen.Home
         }
     }
 
@@ -115,10 +147,13 @@ fun FamilyProtectApp() {
         }
     }
 
-    BackHandler(enabled = s != Screen.Today && s != Screen.Consent) { state.back() }
+    val cmd = DemoBus.cmd
+    LaunchedEffect(cmd) { if (cmd != null) { state.demo(cmd); DemoBus.cmd = null } }
+
+    BackHandler(enabled = s != Screen.Home && s != Screen.Consent) { state.back() }
 
     CompositionLocalProvider(LocalLang provides state.lang) {
-        Box(Modifier.fillMaxSize().background(Fp.Glaze)) {
+        Box(Modifier.fillMaxSize().background(Fp.Bg)) {
             AnimatedContent(
                 targetState = s,
                 transitionSpec = {
@@ -128,9 +163,11 @@ fun FamilyProtectApp() {
             ) { screen ->
                 when (screen) {
                     Screen.Consent -> ConsentScreen(state)
-                    Screen.Today -> TodayScreen(state)
-                    Screen.Week -> WeekScreen(state)
+                    Screen.Home -> HomeScreen(state)
+                    Screen.Activity -> ActivityScreen(state)
                     Screen.Family -> FamilyScreen(state)
+                    Screen.Settings -> SettingsScreen(state)
+                    Screen.Guide -> GuideScreen(state)
                     Screen.Incoming -> IncomingScreen(state)
                     Screen.InCall -> InCallScreen(state)
                     Screen.Zalo -> ZaloScreen(state)
@@ -139,6 +176,10 @@ fun FamilyProtectApp() {
                     Screen.Link -> LinkBlockedScreen(state)
                     Screen.Apk -> ApkScreen(state)
                     Screen.Lost -> LostMoneyScreen(state)
+                    Screen.Blocked -> BlockedCallScreen(state)
+                    Screen.Chat -> ChatScreen(state)
+                    Screen.Browser -> BrowserScreen(state)
+                    Screen.Bank -> BankScreen(state)
                 }
             }
             Toast(state, Modifier.align(Alignment.BottomCenter))
@@ -161,14 +202,14 @@ private fun Toast(state: AppState, modifier: Modifier) {
         Row(
             Modifier
                 .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
                 .fillMaxWidth()
-                .background(Fp.Ink, RoundedCornerShape(16.dp))
+                .background(Color(0xFF2B2D31), RoundedCornerShape(12.dp))
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(FpIcons.Check, null, tint = Fp.OkDot, modifier = Modifier.size(24.dp))
+            Icon(FpIcons.Check, null, tint = Color(0xFF7DDB9B), modifier = Modifier.size(24.dp))
             Text(msg ?: "", style = FpType.Body, color = Fp.White)
         }
     }
