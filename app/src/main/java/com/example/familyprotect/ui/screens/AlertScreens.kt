@@ -338,25 +338,33 @@ fun CallingScreen(state: AppState) {
     }
 
     Column(Modifier.fillMaxSize().background(Fp.Brand).statusBarsPadding().navigationBarsPadding()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(tr("Cuộc gọi khẩn cấp", "Emergency call"), style = FpType.Label.copy(fontWeight = FontWeight.SemiBold), color = Fp.White.copy(alpha = .85f), modifier = Modifier.padding(top = 24.dp))
-            Pulse(kid.initial, animate = !talking, modifier = Modifier.padding(top = 28.dp))
+        Text(
+            tr("Cuộc gọi khẩn cấp", "Emergency call"), style = FpType.Label.copy(fontWeight = FontWeight.SemiBold), color = Fp.White.copy(alpha = .85f),
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        )
+        // Center the call block in the space between header and button, so it does not crowd the top.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            Pulse(kid.initial, animate = !talking)
             Text(
                 if (talking) tr("Đã kết nối với ${kid.name}", "Connected to ${kid.name}") else tr("Đang gọi ${kid.name}", "Calling ${kid.name}"),
-                style = FpType.Headline.copy(fontSize = 28.sp, lineHeight = 34.sp), color = Fp.White, modifier = Modifier.padding(top = 20.dp),
+                style = FpType.Headline.copy(fontSize = 28.sp, lineHeight = 34.sp), color = Fp.White, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp),
             )
             Text(
                 if (talking) mmss(talk) else "$role · ${kid.phone}",
                 style = FpType.Body.copy(fontFeatureSettings = "tnum"), color = Fp.White.copy(alpha = .85f), modifier = Modifier.padding(top = 4.dp),
             )
-            if (!talking) {
-                Text(
-                    if (who == 0) tr("Tự động gọi Lan sau $left giây nếu không nghe máy", "Calling Lan in $left seconds if no answer")
-                    else tr("Lan chưa nghe máy. Gọi lại sau $left giây", "Lan has not answered. Retrying in $left seconds"),
-                    style = FpType.Label.copy(fontFeatureSettings = "tnum"), color = Fp.White.copy(alpha = .85f),
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
+            // Always laid out, only hidden once connected, so the block does not jump when Minh picks up.
+            Text(
+                if (who == 0) tr("Tự động gọi Lan sau $left giây nếu không nghe máy", "Calling Lan in $left seconds if no answer")
+                else tr("Lan chưa nghe máy. Gọi lại sau $left giây", "Lan has not answered. Retrying in $left seconds"),
+                style = FpType.Label.copy(fontFeatureSettings = "tnum"), color = Fp.White.copy(alpha = .85f), textAlign = TextAlign.Center,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).alpha(if (talking) 0f else 1f),
+            )
             if (done.isNotEmpty()) {
                 Column(
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp).fillMaxWidth()
@@ -371,6 +379,7 @@ fun CallingScreen(state: AppState) {
                     }
                 }
             }
+        }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 12.dp)) {
             FpButton(
