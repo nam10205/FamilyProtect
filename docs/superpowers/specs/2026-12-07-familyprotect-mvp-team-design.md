@@ -43,7 +43,7 @@ FamilyProtect/
 |---|---|---|
 | 1 (Nam) | `feat/core-ui` | `core/`, `ui/`, `MainActivity.kt`, gradle, manifest, `res/` |
 | 2 | `feat/call-sos` | `call/`, file test của `call/` |
-| 3 | `feat/shield` | `shield/`, `app/src/main/assets/shield/`, file test của `shield/` |
+| 3 | `feat/shield` | `shield/`, `app/src/main/assets/shield/`, file test của `shield/`, `tools/scam-apk/` (project riêng tạo APK test) |
 | 4 | `feat/backend` | `backend/` |
 
 Ai cần sửa ngoài phần của mình (gradle, manifest, `core/`) thì nhắn Người 1 để Người 1 sửa trên `main`. Người 2 và 3 được thêm layout hoặc string riêng bằng tiền tố tên file `call_` và `shield_` trong `res/`.
@@ -126,6 +126,11 @@ object FamilyStore {
     val deviceId: String                            // UUID tạo lần đầu
     var pairCode: String?                           // 6 số
     var paired: Boolean
+    var comboMinSeconds: Int                        // mặc định 300, màn Cài đặt chỉnh được
+}
+
+object Phones {
+    fun normalize(raw: String): String              // "+84 912-345-678" -> "0912345678"; bỏ khoảng trắng, dấu chấm, gạch
 }
 
 @Serializable data class FamilyContact(val name: String, val phone: String, val relation: String)
@@ -135,10 +140,12 @@ object Backend {                                    // OkHttp, gọi trên Dispa
     suspend fun sendEvent(e: Event): Boolean
     suspend fun checkUrl(url: String): UrlVerdict
     suspend fun heartbeat(): Boolean
+    suspend fun pairStatus(): PairStatus            // GET /pair/status
     suspend fun blocklist(since: Int): BlocklistDelta
 }
 
 @Serializable data class UrlVerdict(val finalUrl: String, val domain: String, val blocked: Boolean, val reason: String? = null)
+@Serializable data class PairStatus(val paired: Boolean, val childName: String? = null)
 @Serializable data class BlocklistDelta(val version: Int, val add: List<String>, val remove: List<String>)
 
 interface CallController {                          // Người 2 cài đặt
@@ -192,7 +199,7 @@ JSON, UTF-8. Mọi request từ app có header `X-Device-Id`.
 ## 4. Người 1: khung chung, giao diện, gộp code
 
 1. Push khung chung (mục 3) lên `main`, trong 1-2 giờ đầu.
-2. `GuardService`: thông báo cố định "FamilyProtect đang bảo vệ", gửi heartbeat mỗi 60 giây, mỗi 6 giờ tải `GET /blocklist`. `BootReceiver` bật lại service khi khởi động máy.
+2. `GuardService`: thông báo cố định "FamilyProtect đang bảo vệ", gửi heartbeat mỗi 60 giây, mỗi 6 giờ tải `GET /blocklist?since=${Services.blocklist.version}` rồi gọi `Services.blocklist.apply(delta)`. `BootReceiver` bật lại service khi khởi động máy.
 3. Nối giao diện với dữ liệu thật:
    - Trang chủ: số link đã chặn, cuộc gọi đã lọc, tin đã cảnh báo lấy từ `EventBus.events`.
    - Màn Hoạt động: danh sách sự kiện thật.
@@ -242,7 +249,7 @@ Xong khi, trên máy ảo:
 - `BlocklistImpl : Blocklist`: `assets/shield/blocklist.txt` (domain demo cộng nguồn mở) cộng phần cập nhật từ `GET /blocklist`, lưu trong `HashSet`. Có thêm nhóm số điện thoại đen trong `assets/shield/phones.txt`.
 - `RuleEngine`: đọc `assets/shield/rules_vn.json` (có trường `version`). Luật gồm từ khóa (ví dụ "phạt nguội", "khóa sim", "chuẩn hóa thông tin", "VNeID mức 2", "hoàn thuế"), link kết thúc `.apk`, domain nhái (chứa `gov`, `vneid`, `dichvucong` nhưng không thuộc `.gov.vn`), punycode, domain trong danh sách đen. Mỗi luật có điểm; tổng từ 60 trở lên là lừa đảo.
 - `NotifScanner`: đọc thông báo từ app Tin nhắn, Zalo (`com.zing.zalo`), Messenger (`com.facebook.orca`). Tách link; link rút gọn (bit.ly, tinyurl, t.ly, shorturl.at, s.id) gọi `Backend.checkUrl`. Vượt ngưỡng → `report(MSG_SCAM)` với `url` và tên luật, không kèm nội dung tin.
-- Cuộc gọi Zalo: thấy thông báo cuộc gọi đến của Zalo → hiện bong bóng "GỌI CON" (gọi `Services.call.callFamily`) và mở `Screens.open(Zalo)`.
+- Cuộc gọi Zalo: thấy thông báo cuộc gọi đến của Zalo → mở `Screens.open(Zalo)`. Màn này có sẵn nút "GỌI CON", Người 1 nối nút với `Services.call.callFamily`.
 - `ApkWatcher`: `PACKAGE_ADDED` → `getInstallSourceInfo()`. Nguồn khác `com.android.vending` và app xin một trong các quyền `RECEIVE_SMS`, `READ_SMS`, `SYSTEM_ALERT_WINDOW`, `BIND_ACCESSIBILITY_SERVICE`, `BIND_DEVICE_ADMIN` → `report(APK_RISK, DANGER)` và `Screens.open(Apk)`.
 - Kiểm tra trợ năng: mỗi 15 phút (WorkManager) đọc `AccessibilityManager.getEnabledAccessibilityServiceList()`, có service mới so với lần trước → `report(A11Y_ENABLED)`.
 
