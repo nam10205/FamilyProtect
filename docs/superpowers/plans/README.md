@@ -24,4 +24,6 @@ Nếu AI có skill `superpowers:executing-plans` thì nó sẽ tự dùng.
 - Trước khi mở PR: `git fetch && git rebase origin/main`, build qua, unit test qua, chạy hết mục "Xong khi" của mình.
 - Build Android trên macOS: `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:assembleDebug`
 - Backend chạy ở cổng 8000 trên máy tính. Máy ảo gọi tới bằng `http://10.0.2.2:8000`.
+- Máy ảo Android 17 (API 37) chặn app gọi tới `10.0.2.2` nếu chưa có quyền `ACCESS_LOCAL_NETWORK`. Cài app bằng `adb install -r -g app/build/outputs/apk/debug/app-debug.apk` (cờ `-g` cấp sẵn quyền chạy).
+- Cổng 8000 bận thì chạy backend ở cổng khác và build với `-PbackendUrl=http://10.0.2.2:<cổng>`.
 - Bot Telegram dùng chung: Người 4 tạo bot, gửi token cho cả team qua tin nhắn riêng, không commit token.
