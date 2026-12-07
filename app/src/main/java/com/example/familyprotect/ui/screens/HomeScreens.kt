@@ -29,9 +29,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.familyprotect.core.Event
+import com.example.familyprotect.core.EventBus
+import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.FamilyStore
+import com.example.familyprotect.core.Severity
 import com.example.familyprotect.ui.*
 import com.example.familyprotect.ui.theme.Fp
 import com.example.familyprotect.ui.theme.FpType
+import java.net.URI
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 private fun AppState.tab(t: Tab) = go(
     when (t) { Tab.Home -> Screen.Home; Tab.Activity -> Screen.Activity; Tab.Family -> Screen.Family; Tab.Settings -> Screen.Settings }
@@ -69,6 +80,104 @@ private fun todayEvents() = listOf(
         tr("Không phát hiện dấu hiệu lừa đảo", "No signs of fraud")),
 )
 
+private fun formatTimeHHmm(time: Long): String {
+    val fmt = SimpleDateFormat("HH:mm", Locale.getDefault()).apply { timeZone = TimeZone.getDefault() }
+    return fmt.format(Date(time))
+}
+
+private fun formatDdMm(time: Long): String {
+    val fmt = SimpleDateFormat("dd/MM", Locale.getDefault()).apply { timeZone = TimeZone.getDefault() }
+    return fmt.format(Date(time))
+}
+
+private fun viDayName(dayOfWeek: Int): String = when (dayOfWeek) {
+    Calendar.MONDAY -> "Thứ Hai"
+    Calendar.TUESDAY -> "Thứ Ba"
+    Calendar.WEDNESDAY -> "Thứ Tư"
+    Calendar.THURSDAY -> "Thứ Năm"
+    Calendar.FRIDAY -> "Thứ Sáu"
+    Calendar.SATURDAY -> "Thứ Bảy"
+    else -> "Chủ nhật"
+}
+
+private fun formatStatusUpdated(time: Long, vi: Boolean): String {
+    val tz = TimeZone.getDefault()
+    val cal = Calendar.getInstance(tz).apply { timeInMillis = time }
+    val dayName = if (vi) viDayName(cal.get(Calendar.DAY_OF_WEEK))
+    else SimpleDateFormat("EEE", Locale.ENGLISH).apply { timeZone = tz }.format(Date(time))
+    val hm = formatTimeHHmm(time)
+    val dmy = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply { timeZone = tz }.format(Date(time))
+    return if (vi) "Cập nhật $hm, $dayName $dmy" else "Updated $hm, $dayName $dmy"
+}
+
+private fun formatDayTitle(dayStart: Long, todayStart: Long, vi: Boolean): String {
+    val tz = TimeZone.getDefault()
+    val cal = Calendar.getInstance(tz).apply { timeInMillis = todayStart; add(Calendar.DAY_OF_MONTH, -1) }
+    val yesterdayStart = cal.timeInMillis
+    val ddMm = formatDdMm(dayStart)
+    return when (dayStart) {
+        todayStart -> if (vi) "Hôm nay, $ddMm" else "Today, $ddMm"
+        yesterdayStart -> if (vi) "Hôm qua, $ddMm" else "Yesterday, $ddMm"
+        else -> {
+            val dayCal = Calendar.getInstance(tz).apply { timeInMillis = dayStart }
+            val dayName = if (vi) viDayName(dayCal.get(Calendar.DAY_OF_WEEK))
+            else SimpleDateFormat("EEEE", Locale.ENGLISH).apply { timeZone = tz }.format(Date(dayStart))
+            "$dayName, $ddMm"
+        }
+    }
+}
+
+private fun extractDomain(url: String): String = runCatching {
+    val normalized = if ("://" in url) url else "https://$url"
+    URI(normalized).host?.removePrefix("www.")?.takeIf { it.isNotBlank() }
+}.getOrNull() ?: url
+
+private fun eventIcon(type: EventType): ImageVector = when (type) {
+    EventType.LINK_BLOCKED -> FpIcons.Unlink
+    EventType.CALL_BLOCKED, EventType.CALL_BURST -> FpIcons.PhoneOff
+    EventType.CALL_SOS -> FpIcons.Phone
+    EventType.COMBO_RISK -> FpIcons.Bank
+    EventType.MSG_SCAM -> FpIcons.Message
+    EventType.APK_RISK -> FpIcons.Package
+    EventType.A11Y_ENABLED -> FpIcons.Hand
+    EventType.HEARTBEAT_LOST -> FpIcons.Pulse
+    EventType.TEST -> FpIcons.Bell
+}
+
+private fun eventTone(severity: Severity): TileTone = when (severity) {
+    Severity.DANGER -> TileTone.Brand
+    Severity.WARN -> TileTone.Warn
+    Severity.INFO -> TileTone.Info
+}
+
+private fun eventTarget(e: Event): Pair<Screen, Map<String, String>>? = when (e.type) {
+    EventType.LINK_BLOCKED -> Screen.Link to (e.url?.let { mapOf("domain" to extractDomain(it)) } ?: emptyMap())
+    EventType.APK_RISK -> Screen.Apk to buildMap { e.pkg?.let { put("pkg", it) } }
+    EventType.CALL_SOS, EventType.COMBO_RISK -> Screen.DontPay to buildMap { e.phone?.let { put("phone", it) } }
+    else -> null
+}
+
+@Composable
+private fun RealEventRow(e: Event, state: AppState, last: Boolean) {
+    val timeStr = formatTimeHHmm(e.time)
+    val extra = e.detail.ifBlank { e.url ?: e.phone ?: e.pkg ?: "" }
+    val sub = if (extra.isNotBlank()) "$timeStr · $extra" else timeStr
+    val nav = eventTarget(e)
+    ListRow(
+        title = e.title,
+        sub = sub,
+        icon = eventIcon(e.type),
+        tone = eventTone(e.severity),
+        onClick = nav?.let { (targetScreen, targetArgs) ->
+            {
+                state.args = targetArgs
+                state.go(targetScreen)
+            }
+        },
+        divider = !last,
+    )
+}
+
 @Composable
 private fun EventRow(e: Ev, state: AppState, last: Boolean) {
     ListRow(
@@ -79,6 +188,14 @@ private fun EventRow(e: Ev, state: AppState, last: Boolean) {
 
 @Composable
 fun HomeScreen(state: AppState) = TabPage(state, Tab.Home, bar = { HomeBar(state) }) {
+    val events by EventBus.events.collectAsState()
+    val contacts by FamilyStore.contacts.collectAsState()
+    val now = remember(events) { System.currentTimeMillis() }
+    val todayStart = remember(now) { startOfToday(now) }
+    val todayStats = remember(events, todayStart) { statsOf(events, todayStart) }
+    val todayList = remember(events, todayStart) { events.filter { it.time >= todayStart } }
+    val vi = LocalLang.current == Lang.VI
+
     Box {
         Box(Modifier.fillMaxWidth().height(96.dp).background(Fp.Brand))
         Column {
@@ -86,8 +203,25 @@ fun HomeScreen(state: AppState) = TabPage(state, Tab.Home, bar = { HomeBar(state
                 Text(tr("Xin chào,", "Welcome,"), style = FpType.Label, color = Fp.White.copy(alpha = .85f))
                 Text("Nguyễn Thị Hoa", style = FpType.Headline.copy(fontSize = 24.sp, lineHeight = 30.sp), color = Fp.White)
             }
-            StatusCard()
+            if (state.demoMode) {
+                StatusCard(
+                    stats = Stats(linksBlocked = 2, callsFiltered = 5, harmfulApps = 0, messagesFlagged = 0),
+                    updatedText = tr("Cập nhật 09:40, Thứ Bảy 05/12/2026", "Updated 09:40, Sat 05/12/2026"),
+                )
+            } else {
+                StatusCard(
+                    stats = todayStats,
+                    updatedText = formatStatusUpdated(events.firstOrNull()?.time ?: now, vi),
+                )
+            }
         }
+    }
+
+    val primary = contacts.firstOrNull()
+    val callSub = when {
+        state.demoMode -> tr("Minh (con trai) · 0912 345 678", "Minh (son) · 0912 345 678")
+        primary != null -> if (primary.relation.isNotBlank()) "${primary.name} (${primary.relation}) · ${primary.phone}" else "${primary.name} · ${primary.phone}"
+        else -> tr("Chưa thêm số người thân", "No family number added")
     }
 
     // Emergency call: the one action that must be found without reading.
@@ -107,7 +241,7 @@ fun HomeScreen(state: AppState) = TabPage(state, Tab.Home, bar = { HomeBar(state
         }
         Column(Modifier.weight(1f)) {
             Text(tr("Gọi người thân", "Call family"), style = FpType.Title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = Fp.White)
-            Text(tr("Minh (con trai) · 0912 345 678", "Minh (son) · 0912 345 678"), style = FpType.Label, color = Fp.White.copy(alpha = .9f))
+            Text(callSub, style = FpType.Label, color = Fp.White.copy(alpha = .9f))
         }
         Icon(FpIcons.Chevron, null, tint = Fp.White, modifier = Modifier.size(24.dp))
     }
@@ -117,8 +251,15 @@ fun HomeScreen(state: AppState) = TabPage(state, Tab.Home, bar = { HomeBar(state
 
     SectionHeader(tr("Hoạt động hôm nay", "Today's activity"), tr("Xem tất cả", "View all")) { state.go(Screen.Activity) }
     FpCard(padding = 0.dp) {
-        val ev = todayEvents().take(3)
-        ev.forEachIndexed { i, e -> EventRow(e, state, i == ev.lastIndex) }
+        if (state.demoMode) {
+            val ev = todayEvents().take(3)
+            ev.forEachIndexed { i, e -> EventRow(e, state, i == ev.lastIndex) }
+        } else if (todayList.isEmpty()) {
+            ListRow(tr("Hôm nay chưa có gì đáng lo", "Nothing concerning today"), icon = FpIcons.ShieldOk, tone = TileTone.Ok, divider = false)
+        } else {
+            val ev = todayList.take(3)
+            ev.forEachIndexed { i, e -> RealEventRow(e, state, i == ev.lastIndex) }
+        }
     }
     PartnerStrip(Modifier.padding(top = 28.dp))
 }
@@ -138,22 +279,22 @@ private fun HomeBar(state: AppState) {
 }
 
 @Composable
-private fun StatusCard() {
+private fun StatusCard(stats: Stats, updatedText: String) {
     FpCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(FpIcons.ShieldOk, TileTone.Ok, 48.dp)
             Column(Modifier.weight(1f)) {
                 Text(tr("Đang được bảo vệ", "Protection is on"), style = FpType.Title.copy(fontWeight = FontWeight.Bold), color = Fp.Ok)
-                Text(tr("Cập nhật 09:40, Thứ Bảy 05/12/2026", "Updated 09:40, Sat 05/12/2026"), style = FpType.Label, color = Fp.Ink2)
+                Text(updatedText, style = FpType.Label, color = Fp.Ink2)
             }
         }
         Spacer(Modifier.height(14.dp))
         Divider()
         Row(Modifier.fillMaxWidth().padding(top = 14.dp).height(IntrinsicSize.Min)) {
             listOf(
-                "2" to tr("Trang lừa đảo đã chặn", "Scam sites blocked"),
-                "5" to tr("Cuộc gọi lạ đã lọc", "Unknown calls screened"),
-                "0" to tr("Ứng dụng nguy hiểm", "Harmful apps"),
+                "${stats.linksBlocked}" to tr("Trang lừa đảo đã chặn", "Scam sites blocked"),
+                "${stats.callsFiltered}" to tr("Cuộc gọi lạ đã lọc", "Unknown calls screened"),
+                "${stats.harmfulApps}" to tr("Ứng dụng nguy hiểm", "Harmful apps"),
             ).forEachIndexed { i, (n, label) ->
                 if (i > 0) Box(Modifier.padding(horizontal = 10.dp).width(1.dp).fillMaxHeight().background(Fp.Line))
                 Column(Modifier.weight(1f)) {
@@ -194,48 +335,128 @@ private fun ServiceGrid(state: AppState) {
 
 /* ======================= ACTIVITY ======================= */
 
-private val week = listOf(3, 5, 4, 9, 3, 7, null)
-private const val TODAY = 5
+private val demoWeek = listOf(3, 5, 4, 9, 3, 7, null)
+private const val DEMO_TODAY = 5
 
 @Composable
 fun ActivityScreen(state: AppState) = TabPage(state, Tab.Activity, bar = { AppBar(tr("Hoạt động", "Activity")) }) {
-    SectionHeader(tr("Tuần 30/11 – 06/12", "Week of 30/11 – 06/12"))
+    if (state.demoMode) {
+        val demoFull = listOf(
+            tr("Thứ Hai 30/11", "Monday 30/11"), tr("Thứ Ba 01/12", "Tuesday 01/12"), tr("Thứ Tư 02/12", "Wednesday 02/12"),
+            tr("Thứ Năm 03/12", "Thursday 03/12"), tr("Thứ Sáu 04/12", "Friday 04/12"), tr("Hôm nay", "Today"), tr("Chủ nhật 06/12", "Sunday 06/12"),
+        )
+        SectionHeader(tr("Tuần 30/11 – 06/12", "Week of 30/11 – 06/12"))
+        FpCard {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("31", style = FpType.Figure.copy(fontSize = 34.sp, lineHeight = 38.sp))
+                Text(tr("lượt can thiệp", "interventions"), style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            Text(
+                tr("Không phát sinh giao dịch mất tiền. 1 lần gọi người thân khẩn cấp.", "No money lost. 1 emergency call to family."),
+                style = FpType.Label, color = Fp.Ink2, modifier = Modifier.padding(top = 4.dp),
+            )
+            WeekChart(demoWeek, DEMO_TODAY, demoFull)
+        }
+
+        SectionHeader(tr("Phân loại", "By type"))
+        FpCard(padding = 0.dp) {
+            CountRow(FpIcons.Unlink, TileTone.Brand, tr("Trang web lừa đảo", "Scam websites"), 9)
+            CountRow(FpIcons.PhoneOff, TileTone.Warn, tr("Cuộc gọi lạ đã lọc", "Unknown calls screened"), 18)
+            CountRow(FpIcons.Message, TileTone.Info, tr("Tin nhắn chứa link độc hại", "Messages with harmful links"), 3)
+            CountRow(FpIcons.Package, TileTone.Brand, tr("Ứng dụng nguy hiểm đã gỡ", "Harmful apps removed"), 1, last = true)
+        }
+
+        SectionHeader(tr("Nhật ký", "Log"))
+        DayLabel(tr("Hôm nay, 05/12", "Today, 05/12"))
+        FpCard(padding = 0.dp) {
+            val ev = todayEvents()
+            ev.forEachIndexed { i, e -> EventRow(e, state, i == ev.lastIndex) }
+        }
+        DayLabel(tr("Thứ Năm, 03/12", "Thursday, 03/12"))
+        FpCard(padding = 0.dp) {
+            ListRow(
+                tr("Mở ứng dụng ngân hàng trong cuộc gọi lạ", "Banking app opened during an unknown call"),
+                tr("15:20 · 0283 456 7890 tự xưng công an, gọi 6 phút. Đã ngắt cuộc gọi và gọi cho Minh.",
+                    "15:20 · 0283 456 7890 claimed to be police, 6-minute call. Call ended and Minh was called."),
+                FpIcons.Alert, TileTone.Brand, divider = false,
+            )
+        }
+        Note(tr("Báo cáo tuần được gửi cho Minh và Lan qua Zalo lúc 20:00 Chủ nhật.", "The weekly report is sent to Minh and Lan on Zalo at 20:00 every Sunday."))
+        return@TabPage
+    }
+
+    val events by EventBus.events.collectAsState()
+    val vi = LocalLang.current == Lang.VI
+    val now = remember(events) { System.currentTimeMillis() }
+    val todayStart = remember(now) { startOfToday(now) }
+    val weekStart = remember(now) { startOfWeek(now) }
+    val todayIdx = remember(now) { dayIndexInWeek(now) }
+    val dayCounts = remember(events, weekStart) { perDay(events, weekStart) }
+    val weekStats = remember(events, weekStart) { statsOf(events, weekStart) }
+    val weekTotal = remember(dayCounts) { dayCounts.sum() }
+    val sosCount = remember(events, weekStart) { events.count { it.time >= weekStart && it.type == EventType.CALL_SOS } }
+
+    val tz = TimeZone.getDefault()
+    val sundayTime = remember(weekStart) {
+        Calendar.getInstance(tz).apply { timeInMillis = weekStart; add(Calendar.DAY_OF_MONTH, 6) }.timeInMillis
+    }
+    val weekRangeText = tr("Tuần ${formatDdMm(weekStart)} – ${formatDdMm(sundayTime)}", "Week of ${formatDdMm(weekStart)} – ${formatDdMm(sundayTime)}")
+    val fullLabels = remember(weekStart, todayIdx, vi) {
+        val cal = Calendar.getInstance(tz).apply { timeInMillis = weekStart }
+        List(7) { i ->
+            val t = cal.timeInMillis
+            val dow = cal.get(Calendar.DAY_OF_WEEK)
+            cal.add(Calendar.DAY_OF_MONTH, 1)
+            if (i == todayIdx) {
+                if (vi) "Hôm nay" else "Today"
+            } else {
+                val ddMm = formatDdMm(t)
+                val dayName = if (vi) viDayName(dow)
+                else SimpleDateFormat("EEEE", Locale.ENGLISH).apply { timeZone = tz }.format(Date(t))
+                "$dayName $ddMm"
+            }
+        }
+    }
+
+    SectionHeader(weekRangeText)
     FpCard {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("31", style = FpType.Figure.copy(fontSize = 34.sp, lineHeight = 38.sp))
+            Text("$weekTotal", style = FpType.Figure.copy(fontSize = 34.sp, lineHeight = 38.sp))
             Text(tr("lượt can thiệp", "interventions"), style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(bottom = 4.dp))
         }
-        Text(
-            tr("Không phát sinh giao dịch mất tiền. 1 lần gọi người thân khẩn cấp.", "No money lost. 1 emergency call to family."),
-            style = FpType.Label, color = Fp.Ink2, modifier = Modifier.padding(top = 4.dp),
-        )
-        WeekChart()
+        val summaryText = when {
+            weekTotal == 0 -> tr("Chưa có cảnh báo nào trong tuần này.", "No alerts recorded this week.")
+            sosCount > 0 -> tr("Không phát sinh giao dịch mất tiền. $sosCount lần gọi người thân khẩn cấp.", "No money lost. $sosCount emergency calls to family.")
+            else -> tr("Không phát sinh giao dịch mất tiền. Chưa có cuộc gọi khẩn cấp.", "No money lost. No emergency calls.")
+        }
+        Text(summaryText, style = FpType.Label, color = Fp.Ink2, modifier = Modifier.padding(top = 4.dp))
+        WeekChart(dayCounts.mapIndexed { i, c -> if (i <= todayIdx) c else null }, todayIdx, fullLabels)
     }
 
     SectionHeader(tr("Phân loại", "By type"))
     FpCard(padding = 0.dp) {
-        CountRow(FpIcons.Unlink, TileTone.Brand, tr("Trang web lừa đảo", "Scam websites"), 9)
-        CountRow(FpIcons.PhoneOff, TileTone.Warn, tr("Cuộc gọi lạ đã lọc", "Unknown calls screened"), 18)
-        CountRow(FpIcons.Message, TileTone.Info, tr("Tin nhắn chứa link độc hại", "Messages with harmful links"), 3)
-        CountRow(FpIcons.Package, TileTone.Brand, tr("Ứng dụng nguy hiểm đã gỡ", "Harmful apps removed"), 1, last = true)
+        CountRow(FpIcons.Unlink, TileTone.Brand, tr("Trang web lừa đảo", "Scam websites"), weekStats.linksBlocked)
+        CountRow(FpIcons.PhoneOff, TileTone.Warn, tr("Cuộc gọi lạ đã lọc", "Unknown calls screened"), weekStats.callsFiltered)
+        CountRow(FpIcons.Message, TileTone.Info, tr("Tin nhắn chứa link độc hại", "Messages with harmful links"), weekStats.messagesFlagged)
+        CountRow(FpIcons.Package, TileTone.Brand, tr("Ứng dụng nguy hiểm", "Harmful apps"), weekStats.harmfulApps, last = true)
     }
 
     SectionHeader(tr("Nhật ký", "Log"))
-    DayLabel(tr("Hôm nay, 05/12", "Today, 05/12"))
-    FpCard(padding = 0.dp) {
-        val ev = todayEvents()
-        ev.forEachIndexed { i, e -> EventRow(e, state, i == ev.lastIndex) }
+    val grouped = remember(events) { events.groupBy { dayStartFor(it.time) } }
+    if (grouped.isEmpty()) {
+        DayLabel(formatDayTitle(todayStart, todayStart, vi))
+        FpCard(padding = 0.dp) {
+            ListRow(tr("Hôm nay chưa có gì đáng lo", "Nothing concerning today"), icon = FpIcons.ShieldOk, tone = TileTone.Ok, divider = false)
+        }
+    } else {
+        grouped.forEach { (dayStart, dayEvents) ->
+            DayLabel(formatDayTitle(dayStart, todayStart, vi))
+            FpCard(padding = 0.dp) {
+                dayEvents.forEachIndexed { i, e -> RealEventRow(e, state, i == dayEvents.lastIndex) }
+            }
+        }
     }
-    DayLabel(tr("Thứ Năm, 03/12", "Thursday, 03/12"))
-    FpCard(padding = 0.dp) {
-        ListRow(
-            tr("Mở ứng dụng ngân hàng trong cuộc gọi lạ", "Banking app opened during an unknown call"),
-            tr("15:20 · 0283 456 7890 tự xưng công an, gọi 6 phút. Đã ngắt cuộc gọi và gọi cho Minh.",
-                "15:20 · 0283 456 7890 claimed to be police, 6-minute call. Call ended and Minh was called."),
-            FpIcons.Alert, TileTone.Brand, divider = false,
-        )
-    }
-    Note(tr("Báo cáo tuần được gửi cho Minh và Lan qua Zalo lúc 20:00 Chủ nhật.", "The weekly report is sent to Minh and Lan on Zalo at 20:00 every Sunday."))
+    Note(tr("Báo cáo tuần được gửi cho người thân qua Telegram.", "The weekly report is sent to your family on Telegram."))
 }
 
 @Composable
@@ -250,18 +471,15 @@ private fun CountRow(icon: ImageVector, tone: TileTone, label: String, n: Int, l
 }
 
 @Composable
-private fun WeekChart() {
+private fun WeekChart(week: List<Int?>, todayIdx: Int, full: List<String>) {
     val days = listOf(tr("T2", "Mon"), tr("T3", "Tue"), tr("T4", "Wed"), tr("T5", "Thu"), tr("T6", "Fri"), tr("T7", "Sat"), tr("CN", "Sun"))
-    val full = listOf(
-        tr("Thứ Hai 30/11", "Monday 30/11"), tr("Thứ Ba 01/12", "Tuesday 01/12"), tr("Thứ Tư 02/12", "Wednesday 02/12"),
-        tr("Thứ Năm 03/12", "Thursday 03/12"), tr("Thứ Sáu 04/12", "Friday 04/12"), tr("Hôm nay", "Today"), tr("Chủ nhật 06/12", "Sunday 06/12"),
-    )
     val timesFmt = tr("%d lượt", "%d times")
     val notYet = tr("chưa có dữ liệu", "no data yet")
-    var picked by remember { mutableIntStateOf(TODAY) }
+    var picked by remember(todayIdx) { mutableIntStateOf(todayIdx) }
     var grown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { grown = true }
     val grow by animateFloatAsState(if (grown) 1f else 0f, tween(600), label = "grow")
+    val maxVal = maxOf(10, week.filterNotNull().maxOrNull() ?: 0).toFloat()
 
     Text(
         "${full[picked]}: ${week[picked]?.let { timesFmt.format(it) } ?: notYet}",
@@ -279,11 +497,14 @@ private fun WeekChart() {
                 Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = label }.clickable(role = Role.Button) { picked = i },
                 contentAlignment = Alignment.BottomCenter,
             ) {
-                if (v == null) Box(Modifier.width(24.dp).height(2.dp).background(Fp.Line))
-                else Box(
-                    Modifier.width(24.dp).height((110 * v / 10f * grow).dp)
-                        .background(if (i == picked) Fp.Brand else Fp.Bar, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)),
-                )
+                if (v == null || v == 0) {
+                    Box(Modifier.width(24.dp).height(2.dp).background(if (i == picked) Fp.Brand else Fp.Line))
+                } else {
+                    Box(
+                        Modifier.width(24.dp).height((110 * v / maxVal * grow).dp)
+                            .background(if (i == picked) Fp.Brand else Fp.Bar, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)),
+                    )
+                }
             }
         }
     }
