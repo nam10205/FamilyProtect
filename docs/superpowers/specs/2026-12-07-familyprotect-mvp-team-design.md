@@ -157,6 +157,8 @@ interface CallController {                          // Người 2 cài đặt
 interface Blocklist {                               // Người 3 cài đặt
     fun isBlocked(domain: String): Boolean
     fun isPhoneBlocked(phone: String): Boolean
+    val version: Int get() = 0                      // phiên bản danh sách đen đang có
+    fun apply(delta: BlocklistDelta) {}             // GuardService gọi sau khi tải GET /blocklist
     fun check(text: String): Risk
 }
 
