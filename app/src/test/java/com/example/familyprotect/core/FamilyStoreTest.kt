@@ -48,4 +48,20 @@ class FamilyStoreTest {
         assertEquals("Lan", FamilyStore.contacts.value.single().name)
         assertEquals(id, FamilyStore.deviceId)
     }
+
+    @Test
+    fun pairedFlowTracksInitAndSetter() {
+        val f = tmp.newFile("f.json")
+        FamilyStore.init(f)
+        assertFalse(FamilyStore.pairedFlow.value)
+
+        FamilyStore.paired = true
+        assertTrue(FamilyStore.pairedFlow.value)
+
+        FamilyStore.init(f)
+        assertTrue(FamilyStore.pairedFlow.value)
+
+        FamilyStore.paired = false
+        assertFalse(FamilyStore.pairedFlow.value)
+    }
 }
