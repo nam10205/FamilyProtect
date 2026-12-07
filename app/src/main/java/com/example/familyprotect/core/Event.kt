@@ -1,6 +1,7 @@
 package com.example.familyprotect.core
 
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 @Serializable
 data class Event(
@@ -29,3 +30,23 @@ enum class EventType {
 }
 
 enum class Severity { INFO, WARN, DANGER }
+
+fun event(
+    type: EventType,
+    severity: Severity,
+    title: String,
+    detail: String = "",
+    phone: String? = null,
+    url: String? = null,
+    pkg: String? = null,
+): Event = Event(
+    id = UUID.randomUUID().toString(),
+    time = System.currentTimeMillis(),
+    type = type,
+    severity = severity,
+    title = title,
+    detail = detail,
+    phone = phone,
+    url = url,
+    pkg = pkg,
+)
