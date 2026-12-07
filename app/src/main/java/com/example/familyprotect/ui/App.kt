@@ -102,7 +102,7 @@ class AppState(private val prefs: android.content.SharedPreferences) {
 
     fun demo(cmd: String) {
         when (cmd) {
-            "home" -> { demoMode = true; prev = Screen.Home; screen = Screen.Home }
+            "home" -> { demoMode = true; prev = Screen.Home; args = emptyMap(); screen = Screen.Home }
             "blocked" -> { demoMode = true; go(Screen.Blocked) }
             "incoming" -> { demoMode = true; go(Screen.Incoming) }
             "incall" -> { demoMode = true; go(Screen.InCall) }
@@ -118,6 +118,7 @@ class AppState(private val prefs: android.content.SharedPreferences) {
 
     fun go(s: Screen) {
         if (s != screen && screen !in listOf(Screen.Calling, Screen.DontPay)) prev = screen
+        if (s == Screen.Home) args = emptyMap()
         screen = s
     }
 
@@ -129,18 +130,21 @@ class AppState(private val prefs: android.content.SharedPreferences) {
             CallSource.Zalo -> "Cuộc gọi Zalo từ người lạ"
             CallSource.Ble -> "Nút SOS"
         }
-        Services.call.callFamily(reason, args["phone"])
+        val phone = if (source != CallSource.Home) args["phone"] else null
+        Services.call.callFamily(reason, phone)
         go(Screen.Calling)
     }
 
     fun agree() { prefs.edit().putBoolean("consented", true).apply(); go(Screen.Home) }
 
     fun back() {
-        screen = when (screen) {
+        val next = when (screen) {
             Screen.Home, Screen.Consent -> screen
             Screen.Lost, Screen.Guide, Screen.Apk -> if (prev != screen) prev else Screen.Home
             else -> Screen.Home
         }
+        if (next == Screen.Home) args = emptyMap()
+        screen = next
     }
 
     fun say(msg: String) { toast = msg; toastId++ }
