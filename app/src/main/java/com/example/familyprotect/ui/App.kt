@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.example.familyprotect.core.Services
 import com.example.familyprotect.ui.screens.ApkScreen
 import com.example.familyprotect.ui.screens.BankScreen
 import com.example.familyprotect.ui.screens.BlockedCallScreen
@@ -55,6 +56,8 @@ import com.example.familyprotect.ui.screens.LostMoneyScreen
 import com.example.familyprotect.ui.screens.ActivityScreen
 import com.example.familyprotect.ui.screens.GuideScreen
 import com.example.familyprotect.ui.screens.HomeScreen
+import com.example.familyprotect.ui.screens.PairScreen
+import com.example.familyprotect.ui.screens.PermissionsScreen
 import com.example.familyprotect.ui.screens.SettingsScreen
 import com.example.familyprotect.ui.screens.ZaloScreen
 import com.example.familyprotect.ui.theme.Fp
@@ -62,7 +65,7 @@ import com.example.familyprotect.ui.theme.FpType
 import kotlinx.coroutines.delay
 
 enum class Screen(val darkTop: Boolean = true, val darkBottom: Boolean = false) {
-    Consent(darkTop = false), Home, Activity, Family, Settings, Guide,
+    Consent(darkTop = false), Permissions, Pair, Home, Activity, Family, Settings, Guide,
     Incoming, InCall(darkBottom = true), Zalo, Calling(darkBottom = true),
     DontPay(darkTop = false), Link(darkTop = false), Apk, Lost,
     Blocked, Chat, Browser(darkTop = false), Bank,
@@ -94,19 +97,33 @@ class AppState(private val prefs: android.content.SharedPreferences) {
     var chatFlow by mutableStateOf(ChatFlow.Call)
         private set
     var args by mutableStateOf<Map<String, String>>(emptyMap())
+    var demoMode by mutableStateOf(false)
+    var demoControlsUnlocked by mutableStateOf(false)
+        private set
+    private var versionTapCount = 0
     private var prev = Screen.Home
+
+    fun tapVersion(): Boolean {
+        if (demoControlsUnlocked) return false
+        versionTapCount++
+        if (versionTapCount >= 5) {
+            demoControlsUnlocked = true
+            return true
+        }
+        return false
+    }
 
     fun chat(f: ChatFlow) { chatFlow = f; prev = Screen.Home; screen = Screen.Chat }
 
     fun demo(cmd: String) {
         when (cmd) {
-            "home" -> { prev = Screen.Home; screen = Screen.Home }
-            "blocked" -> go(Screen.Blocked)
-            "incoming" -> go(Screen.Incoming)
-            "incall" -> go(Screen.InCall)
-            "chat_call" -> chat(ChatFlow.Call)
-            "chat_link" -> chat(ChatFlow.Link)
-            "chat_apk" -> chat(ChatFlow.Apk)
+            "home" -> { demoMode = true; prev = Screen.Home; args = emptyMap(); screen = Screen.Home }
+            "blocked" -> { demoMode = true; go(Screen.Blocked) }
+            "incoming" -> { demoMode = true; go(Screen.Incoming) }
+            "incall" -> { demoMode = true; go(Screen.InCall) }
+            "chat_call" -> { demoMode = true; chat(ChatFlow.Call) }
+            "chat_link" -> { demoMode = true; chat(ChatFlow.Link) }
+            "chat_apk" -> { demoMode = true; chat(ChatFlow.Apk) }
             "vi" -> changeLang(Lang.VI)
             "en" -> changeLang(Lang.EN)
         }
@@ -116,19 +133,34 @@ class AppState(private val prefs: android.content.SharedPreferences) {
 
     fun go(s: Screen) {
         if (s != screen && screen !in listOf(Screen.Calling, Screen.DontPay)) prev = screen
+        if (s == Screen.Home) args = emptyMap()
         screen = s
     }
 
-    fun call(source: CallSource) { callSource = source; go(Screen.Calling) }
+    fun call(source: CallSource) {
+        callSource = source
+        val reason = when (source) {
+            CallSource.Home -> "Bố/mẹ bấm gọi con"
+            CallSource.Call -> "Từ chối cuộc gọi lạ"
+            CallSource.Zalo -> "Cuộc gọi Zalo từ người lạ"
+            CallSource.Ble -> "Nút SOS"
+        }
+        val phone = if (source != CallSource.Home) args["phone"] else null
+        Services.call.callFamily(reason, phone)
+        go(Screen.Calling)
+    }
 
-    fun agree() { prefs.edit().putBoolean("consented", true).apply(); go(Screen.Home) }
+    fun agree() { prefs.edit().putBoolean("consented", true).apply(); go(Screen.Permissions) }
 
     fun back() {
-        screen = when (screen) {
+        val next = when (screen) {
             Screen.Home, Screen.Consent -> screen
+            Screen.Pair -> if (prev == Screen.Settings) Screen.Settings else Screen.Home
             Screen.Lost, Screen.Guide, Screen.Apk -> if (prev != screen) prev else Screen.Home
             else -> Screen.Home
         }
+        if (next == Screen.Home) args = emptyMap()
+        screen = next
     }
 
     fun say(msg: String) { toast = msg; toastId++ }
@@ -159,6 +191,7 @@ fun FamilyProtectApp() {
         if (target != null) {
             val (targetScreen, targetArgs) = target
             if (state.screen != Screen.Consent) {
+                state.demoMode = false
                 state.args = targetArgs
                 state.go(targetScreen)
             }
@@ -179,6 +212,8 @@ fun FamilyProtectApp() {
             ) { screen ->
                 when (screen) {
                     Screen.Consent -> ConsentScreen(state)
+                    Screen.Permissions -> PermissionsScreen(state)
+                    Screen.Pair -> PairScreen(state)
                     Screen.Home -> HomeScreen(state)
                     Screen.Activity -> ActivityScreen(state)
                     Screen.Family -> FamilyScreen(state)

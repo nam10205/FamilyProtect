@@ -130,7 +130,8 @@ object Backend {
             block()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            logCoreWarn("Backend", "Request failed: ${t.javaClass.simpleName}: ${t.message}", t)
             default
         }
     }

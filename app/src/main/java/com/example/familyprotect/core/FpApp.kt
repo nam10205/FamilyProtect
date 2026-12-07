@@ -12,5 +12,6 @@ class FpApp : Application() {
         CallModule.install(this)
         ShieldModule.install(this)
         GuardService.start(this)
+        BlocklistSyncWorker.schedule(this)
     }
 }

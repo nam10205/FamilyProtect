@@ -46,6 +46,9 @@ object FamilyStore {
     private val _whitelist = MutableStateFlow<Set<String>>(emptySet())
     val whitelist: StateFlow<Set<String>> = _whitelist.asStateFlow()
 
+    private val _paired = MutableStateFlow(false)
+    val pairedFlow: StateFlow<Boolean> = _paired.asStateFlow()
+
     val deviceId: String
         get() = synchronized(lock) { data.deviceId }
 
@@ -60,6 +63,7 @@ object FamilyStore {
         get() = synchronized(lock) { data.paired }
         set(value) = synchronized(lock) {
             data = data.copy(paired = value)
+            _paired.value = value
             save()
         }
 
@@ -87,6 +91,7 @@ object FamilyStore {
                 deviceId = fixedDeviceId,
             )
             publishContacts(normalizedContacts)
+            _paired.value = data.paired
             if (parsed == null || parsed.deviceId.isBlank()) {
                 save()
             }

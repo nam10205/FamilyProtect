@@ -4,31 +4,63 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
 import com.example.familyprotect.MainActivity
 import com.example.familyprotect.R
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
-class GuardService : Service() {
+internal suspend fun runHeartbeatLoopWhenPaired(
+    pairedFlow: Flow<Boolean>,
+    intervalMs: Long = GuardService.HEARTBEAT_INTERVAL_MS,
+    sendHeartbeat: suspend () -> Boolean = Backend::heartbeat,
+    waitMs: suspend (Long) -> Unit = { delay(it) },
+) {
+    pairedFlow.collectLatest { isPaired ->
+        if (isPaired) {
+            while (currentCoroutineContext().isActive) {
+                sendHeartbeat()
+                waitMs(intervalMs)
+            }
+        }
+    }
+}
+
+class GuardService : LifecycleService() {
+    private var heartbeatObserverJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         ensureForeground()
+        startHeartbeatObserver()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
         ensureForeground()
+        startHeartbeatObserver()
         return START_STICKY
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    private fun startHeartbeatObserver() {
+        if (heartbeatObserverJob?.isActive == true) return
+        heartbeatObserverJob = lifecycleScope.launch {
+            runHeartbeatLoopWhenPaired(FamilyStore.pairedFlow)
+        }
+    }
 
     private fun ensureForeground() {
         createChannel()
@@ -77,6 +109,7 @@ class GuardService : Service() {
         private const val TAG = "GuardService"
         private const val CHANNEL_ID = "guard"
         private const val NOTIF_ID = 1001
+        internal const val HEARTBEAT_INTERVAL_MS = 60_000L
 
         fun start(context: Context) {
             val appCtx = context.applicationContext ?: context
