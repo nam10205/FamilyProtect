@@ -74,4 +74,7 @@ object FpIcons {
     val Siren = line("siren", "M7 18v-6a5 5 0 0 1 10 0v6", "M5 21h14v-3H5zM12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4")
     val Send = line("send", "m22 2-7 20-4-9-9-4z", "M22 2 11 13")
     val Play = line("play", "m7 4 13 8-13 8z")
+    val Edit = line("edit", "M12 20h9", "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z")
+    val Trash = line("trash", "M3 6h18", "M8 6V4h8v2", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6")
+    val ArrowUp = line("arrowUp", "M12 19V5", "m5 12 7-7 7 7")
 }

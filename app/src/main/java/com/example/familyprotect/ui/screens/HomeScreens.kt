@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.example.familyprotect.core.Event
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.FamilyContact
 import com.example.familyprotect.core.FamilyStore
 import com.example.familyprotect.core.Severity
 import com.example.familyprotect.ui.*
@@ -525,26 +526,91 @@ private fun WeekChart(week: List<Int?>, todayIdx: Int, full: List<String>) {
 fun FamilyScreen(state: AppState) {
     val callingLan = tr("Đang gọi Lan…", "Calling Lan…")
     val soon = tr("Mời người thân bằng mã QR sẽ có trong bản chính thức", "Inviting family by QR code comes in the full release")
-    TabPage(state, Tab.Family, bar = {
-        AppBar(tr("Người thân", "Family")) { IconBtn(FpIcons.Plus, tr("Thêm người thân", "Add family member"), { state.say(soon) }) }
-    }) {
-        SectionHeader(tr("Thứ tự gọi khẩn cấp", "Emergency call order"))
-        FpCard(padding = 0.dp) {
-            Person("M", 1, tr("Minh", "Minh"), tr("Con trai · 0912 345 678", "Son · 0912 345 678")) {
-                CallButton(tr("Gọi Minh", "Call Minh"), { state.call(CallSource.Home) })
-            }
-            Person("L", 2, tr("Lan", "Lan"), tr("Con gái · 0987 654 321", "Daughter · 0987 654 321"), last = true) {
-                CallButton(tr("Gọi Lan", "Call Lan"), { state.say(callingLan) })
-            }
-        }
-        Note(tr("Nếu Minh không nghe máy sau 20 giây, hệ thống tự động gọi Lan.", "If Minh does not answer within 20 seconds, Lan is called automatically."))
+    val contacts by FamilyStore.contacts.collectAsState()
+    var editorOpen by remember { mutableStateOf(false) }
+    var editingIndex by remember { mutableStateOf<Int?>(null) }
+    var deletingIndex by remember { mutableStateOf<Int?>(null) }
 
-        SectionHeader(tr("Danh bạ tin cậy", "Trusted contacts"))
-        FpCard(padding = 0.dp) {
-            listOf(tr("Ông Tư", "Mr. Tư") to "0913 220 118", tr("Cô Hạnh", "Ms. Hạnh") to "0978 410 562", tr("Bác sĩ Phúc", "Dr. Phúc") to "0904 771 309")
-                .forEachIndexed { i, (n, p) -> ListRow(n, p, FpIcons.User, TileTone.Gray, divider = i < 2) }
+    TabPage(state, Tab.Family, bar = {
+        AppBar(tr("Người thân", "Family")) {
+            IconBtn(
+                FpIcons.Plus,
+                tr("Thêm người thân", "Add family member"),
+                {
+                    if (state.demoMode) state.say(soon)
+                    else {
+                        editingIndex = null
+                        editorOpen = true
+                    }
+                },
+            )
         }
-        Note(tr("Cuộc gọi từ danh bạ tin cậy không bị cảnh báo.", "Calls from trusted contacts are never flagged."))
+    }) {
+        if (state.demoMode) {
+            SectionHeader(tr("Thứ tự gọi khẩn cấp", "Emergency call order"))
+            FpCard(padding = 0.dp) {
+                Person("M", 1, tr("Minh", "Minh"), tr("Con trai · 0912 345 678", "Son · 0912 345 678")) {
+                    CallButton(tr("Gọi Minh", "Call Minh"), { state.call(CallSource.Home) })
+                }
+                Person("L", 2, tr("Lan", "Lan"), tr("Con gái · 0987 654 321", "Daughter · 0987 654 321"), last = true) {
+                    CallButton(tr("Gọi Lan", "Call Lan"), { state.say(callingLan) })
+                }
+            }
+            Note(tr("Nếu Minh không nghe máy sau 20 giây, hệ thống tự động gọi Lan.", "If Minh does not answer within 20 seconds, Lan is called automatically."))
+
+            SectionHeader(tr("Danh bạ tin cậy", "Trusted contacts"))
+            FpCard(padding = 0.dp) {
+                listOf(tr("Ông Tư", "Mr. Tư") to "0913 220 118", tr("Cô Hạnh", "Ms. Hạnh") to "0978 410 562", tr("Bác sĩ Phúc", "Dr. Phúc") to "0904 771 309")
+                    .forEachIndexed { i, (n, p) -> ListRow(n, p, FpIcons.User, TileTone.Gray, divider = i < 2) }
+            }
+            Note(tr("Cuộc gọi từ danh bạ tin cậy không bị cảnh báo.", "Calls from trusted contacts are never flagged."))
+        } else {
+            SectionHeader(tr("Thứ tự gọi khẩn cấp", "Emergency call order"))
+            FpCard(padding = 0.dp) {
+                if (contacts.isEmpty()) {
+                    ListRow(
+                        tr("Chưa có người thân nào", "No family contacts yet"),
+                        tr("Nhấn \"Thêm người thân\" để thêm số con hoặc người thân.", "Tap \"Add family member\" to add a family contact."),
+                        FpIcons.Users,
+                        TileTone.Brand,
+                        divider = false,
+                    )
+                } else {
+                    contacts.forEachIndexed { i, contact ->
+                        RealPerson(
+                            index = i,
+                            contact = contact,
+                            last = i == contacts.lastIndex,
+                            onMoveUp = { FamilyStore.setContacts(moveContactUp(contacts, i)) },
+                            onEdit = { editingIndex = i; editorOpen = true },
+                            onDelete = { deletingIndex = i },
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                FpButton(
+                    tr("Thêm người thân", "Add family member"),
+                    onClick = { editingIndex = null; editorOpen = true },
+                    icon = FpIcons.Plus,
+                )
+            }
+            val orderNote = if (contacts.size >= 2) {
+                val firstName = contacts[0].name
+                val secondName = contacts[1].name
+                tr(
+                    "Nếu $firstName không nghe máy sau 20 giây, hệ thống tự động gọi $secondName. Cuộc gọi từ danh sách người thân không bị cảnh báo.",
+                    "If $firstName does not answer within 20 seconds, $secondName is called automatically. Calls from family contacts are never flagged.",
+                )
+            } else {
+                tr(
+                    "Khi có sự cố, hệ thống sẽ gọi người đứng đầu danh sách. Cuộc gọi từ danh sách người thân không bị cảnh báo.",
+                    "In an emergency, the app calls the first person on this list. Calls from family contacts are never flagged.",
+                )
+            }
+            Note(orderNote)
+        }
 
         SectionHeader(tr("Phạm vi chia sẻ", "What is shared"))
         FpCard(padding = 0.dp) {
@@ -561,6 +627,143 @@ fun FamilyScreen(state: AppState) {
             )
         }
         Note(tr("Chủ thiết bị có thể thay đổi hoặc tắt chia sẻ trong Cài đặt.", "The phone owner can change or turn off sharing in Settings."))
+    }
+
+    if (editorOpen && !state.demoMode) {
+        val currentIdx = editingIndex
+        ContactEditorDialog(
+            initial = currentIdx?.let { contacts.getOrNull(it) },
+            existing = contacts,
+            editingIndex = currentIdx,
+            onSave = { saved ->
+                FamilyStore.setContacts(upsertContact(contacts, saved, currentIdx))
+                editorOpen = false
+                editingIndex = null
+            },
+            onDismiss = {
+                editorOpen = false
+                editingIndex = null
+            },
+        )
+    }
+
+    val deleteIdx = deletingIndex
+    val deleteTarget = if (!state.demoMode && deleteIdx != null) contacts.getOrNull(deleteIdx) else null
+    if (deleteTarget != null && deleteIdx != null) {
+        AlertDialog(
+            onDismissRequest = { deletingIndex = null },
+            containerColor = Fp.White,
+            title = { Text(tr("Xóa người thân?", "Remove contact?"), style = FpType.Headline) },
+            text = {
+                Text(
+                    tr(
+                        "Bạn có chắc muốn xóa ${deleteTarget.name} (${deleteTarget.phone}) khỏi danh sách người thân?",
+                        "Are you sure you want to remove ${deleteTarget.name} (${deleteTarget.phone}) from your family list?",
+                    ),
+                    style = FpType.Body,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        FamilyStore.setContacts(removeContactAt(contacts, deleteIdx))
+                        deletingIndex = null
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(tr("Xóa", "Remove"), style = FpType.Button, color = Fp.Brand)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { deletingIndex = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(tr("Hủy", "Cancel"), style = FpType.Button, color = Fp.Ink2)
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RealPerson(
+    index: Int,
+    contact: FamilyContact,
+    last: Boolean,
+    onMoveUp: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val initial = contact.name.trim().firstOrNull()?.uppercase() ?: "?"
+    val priorityLabel = when (index) {
+        0 -> tr("Gọi đầu tiên", "Call first")
+        1 -> tr("Gọi thứ hai", "Call second")
+        else -> tr("Ưu tiên ${index + 1}", "Priority ${index + 1}")
+    }
+    val sub = if (contact.relation.isNotBlank()) "${contact.relation} · ${contact.phone}" else contact.phone
+
+    Column {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(Modifier.size(48.dp).background(Fp.BrandTint, CircleShape), contentAlignment = Alignment.Center) {
+                Text(initial, style = FpType.Title.copy(fontWeight = FontWeight.Bold), color = Fp.Brand)
+            }
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(contact.name, style = FpType.Body.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                    Text(
+                        priorityLabel,
+                        style = FpType.Small,
+                        color = if (index == 0) Fp.Brand else Fp.Ink2,
+                        modifier = Modifier
+                            .background(if (index == 0) Fp.BrandTint else Fp.Bg, CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+                Text(sub, style = FpType.Label.copy(fontFeatureSettings = "tnum"), color = Fp.Ink2, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        FlowRow(
+            Modifier.fillMaxWidth().padding(start = 78.dp, end = 16.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (index > 0) {
+                ContactActionButton(FpIcons.ArrowUp, tr("Đưa lên", "Move up"), onClick = onMoveUp)
+            }
+            ContactActionButton(FpIcons.Edit, tr("Sửa", "Edit"), onClick = onEdit)
+            ContactActionButton(FpIcons.Trash, tr("Xóa", "Delete"), danger = true, onClick = onDelete)
+        }
+        if (!last) Divider(start = 78.dp)
+    }
+}
+
+@Composable
+private fun ContactActionButton(
+    icon: ImageVector,
+    label: String,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val bg = if (danger) Fp.BrandTint else Fp.Bg
+    val fg = if (danger) Fp.Brand else Fp.Ink
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(bg)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp))
+        Text(label, style = FpType.Small.copy(fontWeight = FontWeight.SemiBold), color = fg)
     }
 }
 
