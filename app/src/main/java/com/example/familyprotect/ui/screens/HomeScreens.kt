@@ -890,6 +890,13 @@ fun SettingsScreen(state: AppState) {
 
         SectionHeader(tr("Chung", "General"))
         FpCard(padding = 0.dp) {
+            ListRow(
+                tr("Kết nối với con", "Connect with family"),
+                sub = if (paired) tr("Đã kết nối qua Telegram", "Connected via Telegram") else tr("Chưa kết nối · Nhấn để ghép mã", "Not connected · Tap to pair"),
+                icon = FpIcons.Send,
+                tone = if (paired) TileTone.Ok else TileTone.Brand,
+                onClick = { state.go(Screen.Pair) },
+            )
             ListRow(tr("Ngôn ngữ", "Language"), icon = FpIcons.Globe, tone = TileTone.Gray, onClick = { langOpen = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (state.lang == Lang.VI) "Tiếng Việt" else "English", style = FpType.Label, color = Fp.Ink2)

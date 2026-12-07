@@ -81,6 +81,32 @@ class AppStateTest {
         assertTrue(state.args.isEmpty())
     }
 
+    @Test
+    fun alreadyConsentedStartsAtHomeAndOnlyAgreeGoesToPermissions() {
+        val freshState = AppState(FakePrefs())
+        assertEquals(Screen.Consent, freshState.screen)
+
+        freshState.agree()
+        assertEquals(Screen.Permissions, freshState.screen)
+
+        val existingPrefs = FakePrefs().apply {
+            edit().putBoolean("consented", true).apply()
+        }
+        val returningState = AppState(existingPrefs)
+        assertEquals(Screen.Home, returningState.screen)
+    }
+
+    @Test
+    fun backFromPairReturnsToSettingsWhenOpenedFromSettings() {
+        val state = AppState(FakePrefs().apply { edit().putBoolean("consented", true).apply() })
+        state.go(Screen.Settings)
+        state.go(Screen.Pair)
+
+        state.back()
+
+        assertEquals(Screen.Settings, state.screen)
+    }
+
     private class FakePrefs : SharedPreferences {
         private val map = mutableMapOf<String, Any?>()
         override fun getAll(): MutableMap<String, *> = map

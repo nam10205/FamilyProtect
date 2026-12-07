@@ -56,6 +56,8 @@ import com.example.familyprotect.ui.screens.LostMoneyScreen
 import com.example.familyprotect.ui.screens.ActivityScreen
 import com.example.familyprotect.ui.screens.GuideScreen
 import com.example.familyprotect.ui.screens.HomeScreen
+import com.example.familyprotect.ui.screens.PairScreen
+import com.example.familyprotect.ui.screens.PermissionsScreen
 import com.example.familyprotect.ui.screens.SettingsScreen
 import com.example.familyprotect.ui.screens.ZaloScreen
 import com.example.familyprotect.ui.theme.Fp
@@ -63,7 +65,7 @@ import com.example.familyprotect.ui.theme.FpType
 import kotlinx.coroutines.delay
 
 enum class Screen(val darkTop: Boolean = true, val darkBottom: Boolean = false) {
-    Consent(darkTop = false), Home, Activity, Family, Settings, Guide,
+    Consent(darkTop = false), Permissions, Pair, Home, Activity, Family, Settings, Guide,
     Incoming, InCall(darkBottom = true), Zalo, Calling(darkBottom = true),
     DontPay(darkTop = false), Link(darkTop = false), Apk, Lost,
     Blocked, Chat, Browser(darkTop = false), Bank,
@@ -148,11 +150,12 @@ class AppState(private val prefs: android.content.SharedPreferences) {
         go(Screen.Calling)
     }
 
-    fun agree() { prefs.edit().putBoolean("consented", true).apply(); go(Screen.Home) }
+    fun agree() { prefs.edit().putBoolean("consented", true).apply(); go(Screen.Permissions) }
 
     fun back() {
         val next = when (screen) {
             Screen.Home, Screen.Consent -> screen
+            Screen.Pair -> if (prev == Screen.Settings) Screen.Settings else Screen.Home
             Screen.Lost, Screen.Guide, Screen.Apk -> if (prev != screen) prev else Screen.Home
             else -> Screen.Home
         }
@@ -209,6 +212,8 @@ fun FamilyProtectApp() {
             ) { screen ->
                 when (screen) {
                     Screen.Consent -> ConsentScreen(state)
+                    Screen.Permissions -> PermissionsScreen(state)
+                    Screen.Pair -> PairScreen(state)
                     Screen.Home -> HomeScreen(state)
                     Screen.Activity -> ActivityScreen(state)
                     Screen.Family -> FamilyScreen(state)

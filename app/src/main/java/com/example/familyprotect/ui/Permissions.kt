@@ -18,7 +18,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.familyprotect.shield.DnsVpnService
@@ -38,7 +37,6 @@ enum class Perm(val vi: String, val en: String) {
     BATTERY("Chạy nền liên tục", "Keep running in background"),
 }
 
-private const val REQ_CODE_BASE = 4100
 private const val API_LOCAL_NETWORK = 37
 private val nextLaunchId = AtomicInteger(0)
 
@@ -89,12 +87,12 @@ fun Perm.request(activity: ComponentActivity) {
 fun Perm.request(activity: ComponentActivity, onComplete: () -> Unit) {
     when (this) {
         Perm.CALL_SCREENING -> requestCallScreeningRole(activity, onComplete)
-        Perm.PHONE -> ActivityCompat.requestPermissions(activity, phonePermissions(), REQ_CODE_BASE + ordinal)
-        Perm.CALL_PHONE -> ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.CALL_PHONE), REQ_CODE_BASE + ordinal)
-        Perm.CONTACTS -> ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.READ_CONTACTS), REQ_CODE_BASE + ordinal)
+        Perm.PHONE -> requestRuntimePermissions(activity, phonePermissions(), onComplete)
+        Perm.CALL_PHONE -> requestRuntimePermissions(activity, arrayOf(Manifest.permission.CALL_PHONE), onComplete)
+        Perm.CONTACTS -> requestRuntimePermissions(activity, arrayOf(Manifest.permission.READ_CONTACTS), onComplete)
         Perm.NOTIFICATIONS -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_CODE_BASE + ordinal)
+                requestRuntimePermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), onComplete)
             } else {
                 onComplete()
             }
@@ -102,7 +100,7 @@ fun Perm.request(activity: ComponentActivity, onComplete: () -> Unit) {
 
         Perm.LOCAL_NETWORK -> {
             if (Build.VERSION.SDK_INT >= API_LOCAL_NETWORK) {
-                ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK), REQ_CODE_BASE + ordinal)
+                requestRuntimePermissions(activity, arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK), onComplete)
             } else {
                 onComplete()
             }
@@ -188,6 +186,28 @@ private fun requestVpn(activity: ComponentActivity, onComplete: () -> Unit) {
         if (result.resultCode == Activity.RESULT_OK) {
             runCatching { activity.startService(Intent(activity, DnsVpnService::class.java)) }
         }
+        onComplete()
+    }
+}
+
+private fun requestRuntimePermissions(
+    activity: ComponentActivity,
+    permissions: Array<String>,
+    onComplete: () -> Unit,
+) {
+    val key = "fp_perm_${nextLaunchId.incrementAndGet()}"
+    var launcher: ActivityResultLauncher<Array<String>>? = null
+    launcher = activity.activityResultRegistry.register(
+        key,
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        launcher?.unregister()
+        onComplete()
+    }
+    runCatching {
+        launcher.launch(permissions)
+    }.onFailure {
+        launcher.unregister()
         onComplete()
     }
 }
