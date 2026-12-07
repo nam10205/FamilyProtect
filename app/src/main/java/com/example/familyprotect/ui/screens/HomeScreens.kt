@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
@@ -22,19 +25,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.example.familyprotect.core.Event
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
 import com.example.familyprotect.core.FamilyContact
 import com.example.familyprotect.core.FamilyStore
+import com.example.familyprotect.core.GuardService
 import com.example.familyprotect.core.Severity
+import com.example.familyprotect.core.event
 import com.example.familyprotect.ui.*
 import com.example.familyprotect.ui.theme.Fp
 import com.example.familyprotect.ui.theme.FpType
@@ -795,9 +805,43 @@ private fun Person(initial: String, order: Int, name: String, sub: String, last:
 
 /* ======================= SETTINGS ======================= */
 
+internal const val COMBO_MIN_SECONDS_MIN = 30
+internal const val COMBO_MIN_SECONDS_MAX = 600
+
+internal fun parseValidComboMinSeconds(input: String): Int? {
+    val parsed = input.toIntOrNull() ?: return null
+    return parsed.takeIf { it in COMBO_MIN_SECONDS_MIN..COMBO_MIN_SECONDS_MAX }
+}
+
 @Composable
 fun SettingsScreen(state: AppState) {
     var langOpen by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val activity = remember(ctx) { ctx.findComponentActivity() }
+    var permRefreshTick by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(activity) {
+        val lifecycle = activity?.lifecycle
+        if (lifecycle == null) {
+            onDispose {}
+        } else {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    permRefreshTick++
+                }
+            }
+            lifecycle.addObserver(observer)
+            onDispose { lifecycle.removeObserver(observer) }
+        }
+    }
+
+    val permStates = remember(permRefreshTick, ctx) {
+        Perm.entries.associateWith { it.granted(ctx) }
+    }
+    val paired by FamilyStore.pairedFlow.collectAsState()
+    var comboText by remember { mutableStateOf(FamilyStore.comboMinSeconds.toString()) }
+    val comboInvalid = parseValidComboMinSeconds(comboText) == null
+
     TabPage(state, Tab.Settings, bar = { AppBar(tr("Cài đặt", "Settings")) }) {
         Spacer(Modifier.height(16.dp))
         FpCard {
@@ -819,6 +863,23 @@ fun SettingsScreen(state: AppState) {
             ToggleRow(FpIcons.Unlink, tr("Chặn trang web lừa đảo", "Block scam websites"), tr("Áp dụng cho trình duyệt và tin nhắn", "In the browser and in messages"))
             ToggleRow(FpIcons.Bank, tr("Giám sát ứng dụng ngân hàng", "Banking app guard"), tr("Cảnh báo khi mở ngân hàng trong cuộc gọi lạ", "Warn when banking is opened during an unknown call"))
             ToggleRow(FpIcons.Package, tr("Kiểm tra ứng dụng mới", "Check new apps"), tr("Cảnh báo ứng dụng ngoài CH Play", "Warn about apps from outside Google Play"), last = true)
+        }
+
+        SectionHeader(tr("Quyền của ứng dụng", "App permissions"))
+        FpCard(padding = 0.dp) {
+            Perm.entries.forEachIndexed { index, perm ->
+                val granted = permStates[perm] == true
+                PermissionRow(
+                    perm = perm,
+                    granted = granted,
+                    last = index == Perm.entries.lastIndex,
+                    onEnable = {
+                        activity?.let { act ->
+                            perm.request(act) { permRefreshTick++ }
+                        }
+                    },
+                )
+            }
         }
 
         SectionHeader(tr("Thiết bị", "Devices"))
@@ -858,7 +919,20 @@ fun SettingsScreen(state: AppState) {
                 AppMark(48.dp)
                 Column(Modifier.weight(1f)) {
                     Text("FamilyProtect", style = FpType.Title.copy(fontWeight = FontWeight.Bold))
-                    Text(tr("Phiên bản 1.0.0", "Version 1.0.0"), style = FpType.Label, color = Fp.Ink2)
+                    val unlockedMsg = tr("Đã mở chế độ demo", "Demo controls unlocked")
+                    Text(
+                        tr("Phiên bản 1.0.0", "Version 1.0.0"),
+                        style = FpType.Label,
+                        color = Fp.Ink2,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) {
+                                if (state.tapVersion()) state.say(unlockedMsg)
+                            }
+                            .padding(vertical = 8.dp),
+                    )
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -866,9 +940,143 @@ fun SettingsScreen(state: AppState) {
             Spacer(Modifier.height(16.dp))
             PartnerRows()
         }
+
+        if (state.demoControlsUnlocked) {
+            val testSentMsg = tr("Đã gửi sự kiện thử", "Test event sent")
+            val pairedMsg = tr("Đã đánh dấu đã ghép cặp", "Marked as paired")
+            SectionHeader(tr("Chế độ demo", "Demo controls"))
+            FpCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            tr("Thời gian gọi cảnh báo ngân hàng (giây)", "Combo rule min seconds (30–600)"),
+                            style = FpType.Label.copy(fontWeight = FontWeight.SemiBold),
+                            color = Fp.Ink,
+                        )
+                        OutlinedTextField(
+                            value = comboText,
+                            onValueChange = { raw ->
+                                val digits = raw.filter { it.isDigit() }
+                                comboText = digits
+                                parseValidComboMinSeconds(digits)?.let { valid ->
+                                    FamilyStore.comboMinSeconds = valid
+                                }
+                            },
+                            singleLine = true,
+                            textStyle = FpType.Body.copy(fontFeatureSettings = "tnum"),
+                            placeholder = { Text("300", style = FpType.Body, color = Fp.Ink3) },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Done,
+                            ),
+                            isError = comboInvalid,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Fp.Brand,
+                                unfocusedBorderColor = Fp.Line,
+                                errorBorderColor = Fp.Brand,
+                                focusedTextColor = Fp.Ink,
+                                unfocusedTextColor = Fp.Ink,
+                                cursorColor = Fp.Brand,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (comboInvalid) {
+                            Text(
+                                tr("Chỉ nhận số từ 30 đến 600 giây (chưa lưu)", "Enter a number between 30 and 600 (not saved)"),
+                                style = FpType.Small,
+                                color = Fp.Brand,
+                            )
+                        }
+                    }
+
+                    Divider()
+
+                    FpButton(
+                        text = tr("Gửi sự kiện thử", "Send test event"),
+                        onClick = {
+                            EventBus.report(
+                                event(
+                                    type = EventType.TEST,
+                                    severity = Severity.INFO,
+                                    title = "Sự kiện thử từ FamilyProtect",
+                                ),
+                            )
+                            state.say(testSentMsg)
+                        },
+                        tone = Tone.Outline,
+                        icon = FpIcons.Send,
+                    )
+
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(tr("Trạng thái ghép cặp", "Pairing status"), style = FpType.Label, color = Fp.Ink2)
+                        StatusPill(
+                            text = if (paired) tr("Đã ghép cặp", "Paired") else tr("Chưa ghép cặp", "Not paired"),
+                            tone = if (paired) TileTone.Ok else TileTone.Gray,
+                        )
+                    }
+
+                    FpButton(
+                        text = tr("Đánh dấu đã ghép cặp", "Mark as paired"),
+                        onClick = {
+                            FamilyStore.paired = true
+                            GuardService.start(ctx)
+                            state.say(pairedMsg)
+                        },
+                        tone = Tone.Primary,
+                        icon = FpIcons.Check,
+                    )
+                }
+            }
+        }
     }
 
     if (langOpen) LanguageDialog(state.lang, onPick = { state.changeLang(it); langOpen = false }, onDismiss = { langOpen = false })
+}
+
+@Composable
+private fun PermissionRow(
+    perm: Perm,
+    granted: Boolean,
+    last: Boolean,
+    onEnable: () -> Unit,
+) {
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 68.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(tr(perm.vi, perm.en), style = FpType.Body.copy(fontWeight = FontWeight.SemiBold))
+                StatusPill(
+                    text = if (granted) tr("Đã bật", "Enabled") else tr("Chưa bật", "Not enabled"),
+                    tone = if (granted) TileTone.Ok else TileTone.Brand,
+                )
+            }
+            if (!granted) {
+                Box(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .defaultMinSize(minWidth = 72.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Fp.Brand)
+                        .clickable(role = Role.Button, onClick = onEnable)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(tr("Bật", "Enable"), style = FpType.Button, color = Fp.White)
+                }
+            }
+        }
+        if (!last) Divider(start = 16.dp)
+    }
 }
 
 @Composable

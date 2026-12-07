@@ -96,7 +96,20 @@ class AppState(private val prefs: android.content.SharedPreferences) {
         private set
     var args by mutableStateOf<Map<String, String>>(emptyMap())
     var demoMode by mutableStateOf(false)
+    var demoControlsUnlocked by mutableStateOf(false)
+        private set
+    private var versionTapCount = 0
     private var prev = Screen.Home
+
+    fun tapVersion(): Boolean {
+        if (demoControlsUnlocked) return false
+        versionTapCount++
+        if (versionTapCount >= 5) {
+            demoControlsUnlocked = true
+            return true
+        }
+        return false
+    }
 
     fun chat(f: ChatFlow) { chatFlow = f; prev = Screen.Home; screen = Screen.Chat }
 
