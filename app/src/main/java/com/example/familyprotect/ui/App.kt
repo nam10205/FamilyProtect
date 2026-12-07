@@ -74,6 +74,9 @@ enum class ChatFlow { Call, Link, Apk }
 /** Commands sent with `adb shell am start --es demo <name>` to set up a scene for the demo video. */
 object DemoBus { var cmd by mutableStateOf<String?>(null) }
 
+/** Screen navigation requests sent from outside Activity via `Screens.open`. */
+object ScreenBus { var target by mutableStateOf<Pair<Screen, Map<String, String>>?>(null) }
+
 /** Where a call to the child started. It decides what the calling screen lists as already done. */
 enum class CallSource { Home, Call, Ble, Zalo }
 
@@ -90,6 +93,7 @@ class AppState(private val prefs: android.content.SharedPreferences) {
         private set
     var chatFlow by mutableStateOf(ChatFlow.Call)
         private set
+    var args by mutableStateOf<Map<String, String>>(emptyMap())
     private var prev = Screen.Home
 
     fun chat(f: ChatFlow) { chatFlow = f; prev = Screen.Home; screen = Screen.Chat }
@@ -149,6 +153,18 @@ fun FamilyProtectApp() {
 
     val cmd = DemoBus.cmd
     LaunchedEffect(cmd) { if (cmd != null) { state.demo(cmd); DemoBus.cmd = null } }
+
+    val target = ScreenBus.target
+    LaunchedEffect(target) {
+        if (target != null) {
+            val (targetScreen, targetArgs) = target
+            if (state.screen != Screen.Consent) {
+                state.args = targetArgs
+                state.go(targetScreen)
+            }
+            ScreenBus.target = null
+        }
+    }
 
     BackHandler(enabled = s != Screen.Home && s != Screen.Consent) { state.back() }
 
