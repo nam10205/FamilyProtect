@@ -1,5 +1,251 @@
 package com.example.familyprotect.shield
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import com.example.familyprotect.MainActivity
+import com.example.familyprotect.R
+import com.example.familyprotect.core.Backend
+import com.example.familyprotect.core.Blocklist
+import com.example.familyprotect.core.EventBus
+import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.Risk
+import com.example.familyprotect.core.Screens
+import com.example.familyprotect.core.Services
+import com.example.familyprotect.core.Severity
+import com.example.familyprotect.core.UrlVerdict
+import com.example.familyprotect.core.event
+import com.example.familyprotect.ui.Screen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
-class NotifScanner : NotificationListenerService()
+/**
+ * Scans notifications from SMS, Zalo, and Messenger for scam links/keywords and incoming Zalo calls.
+ * Never logs or uploads raw message contents off-device.
+ */
+class NotifScanner : NotificationListenerService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val seenLock = Any()
+    private val seenByKey = object : LinkedHashMap<String, String>(128, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
+            size > MAX_SEEN_CACHE
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        val record = sbn ?: return
+        val pkg = record.packageName ?: return
+        if (pkg !in TARGET_PACKAGES) return
+
+        val notification = record.notification ?: return
+        val extras = notification.extras ?: Bundle.EMPTY
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim()
+        val text = extractNotificationText(extras)
+
+        if (pkg == PKG_ZALO && isZaloCall(notification.category, title, text)) {
+            val caller = title.ifBlank { "Người lạ" }
+            Screens.open(this, Screen.Zalo, mapOf("caller" to caller))
+            return
+        }
+
+        val combined = listOf(title, text)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString("\n")
+        if (combined.isBlank()) return
+
+        val key = record.key ?: "$pkg:${record.id}"
+        if (!markIfNew(key, combined)) return
+
+        scope.launch {
+            runCatching {
+                val risk = evaluateMessage(
+                    text = combined,
+                    blocklist = Services.blocklist,
+                    expandShortUrl = Backend::checkUrl,
+                )
+                if (risk.score >= SCAM_THRESHOLD) {
+                    val appName = appDisplayName(pkg)
+                    EventBus.report(
+                        event(
+                            type = EventType.MSG_SCAM,
+                            severity = Severity.DANGER,
+                            title = "Tin nhắn lừa đảo trong $appName",
+                            detail = risk.matched.joinToString(),
+                            url = risk.urls.firstOrNull(),
+                        ),
+                    )
+                    postScamAlertNotification(appName, risk.urls.firstOrNull())
+                }
+            }.onFailure {
+                Log.w(TAG, "Failed to scan notification: ${it.message}")
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun markIfNew(key: String, text: String): Boolean = synchronized(seenLock) {
+        if (seenByKey[key] == text) return false
+        seenByKey[key] = text
+        true
+    }
+
+    private fun postScamAlertNotification(appName: String, url: String?) {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            manager.getNotificationChannel(ALERT_CHANNEL_ID) == null
+        ) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    ALERT_CHANNEL_ID,
+                    "Cảnh báo bảo mật",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ),
+            )
+        }
+        val domain = url?.let { Domains.fromUrl(it) }
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (domain != null) {
+                putExtra(Screens.EXTRA_SCREEN, Screen.Link.name)
+                putExtra(Screens.EXTRA_ARGS, Bundle().apply { putString("domain", domain) })
+            } else {
+                putExtra(Screens.EXTRA_SCREEN, Screen.Activity.name)
+            }
+        }
+        val pi = PendingIntent.getActivity(
+            this,
+            (appName + (url ?: "")).hashCode(),
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Cảnh báo tin nhắn lừa đảo")
+            .setContentText("Phát hiện dấu hiệu lừa đảo trong $appName")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        manager.notify(ALERT_NOTIF_BASE + (appName.hashCode() and 0x7FFF), notification)
+    }
+
+    companion object {
+        private const val TAG = "FpShield"
+        private const val PKG_ZALO = "com.zing.zalo"
+        private const val MAX_SEEN_CACHE = 200
+        private const val SCAM_THRESHOLD = 60
+        private const val ALERT_CHANNEL_ID = "shield_alerts"
+        private const val ALERT_NOTIF_BASE = 3000
+
+        internal val TARGET_PACKAGES = setOf(
+            "com.google.android.apps.messaging",
+            "com.samsung.android.messaging",
+            "com.android.mms",
+            PKG_ZALO,
+            "com.facebook.orca",
+        )
+
+        private val SHORTENER_DOMAINS = setOf(
+            "bit.ly",
+            "tinyurl.com",
+            "t.ly",
+            "shorturl.at",
+            "s.id",
+            "rb.gy",
+            "cutt.ly",
+        )
+
+        private val ZALO_CALL_MARKERS = listOf(
+            "cuộc gọi",
+            "gọi thoại",
+            "gọi video",
+            "cuoc goi",
+            "goi thoai",
+            "goi video",
+        )
+
+        internal fun isZaloCall(category: String?, title: String, text: String): Boolean {
+            if (category == Notification.CATEGORY_CALL) return true
+            val combined = "$title $text".lowercase()
+            return ZALO_CALL_MARKERS.any { it in combined }
+        }
+
+        internal fun appDisplayName(pkg: String): String = when (pkg) {
+            PKG_ZALO -> "Zalo"
+            "com.facebook.orca" -> "Messenger"
+            else -> "Tin nhắn"
+        }
+
+        internal suspend fun evaluateMessage(
+            text: String,
+            blocklist: Blocklist,
+            expandShortUrl: suspend (String) -> UrlVerdict,
+        ): Risk {
+            val urls = Domains.extractUrls(text)
+            val expandedUrls = mutableListOf<String>()
+            val extraBlockedDomains = mutableSetOf<String>()
+
+            for (url in urls) {
+                val domain = Domains.fromUrl(url) ?: continue
+                if (Domains.matches(domain, SHORTENER_DOMAINS)) {
+                    val verdict = runCatching { expandShortUrl(url) }.getOrNull() ?: continue
+                    if (verdict.finalUrl.isNotBlank()) {
+                        expandedUrls += verdict.finalUrl
+                    }
+                    if (verdict.blocked) {
+                        Domains.normalize(verdict.domain).takeIf { it.isNotEmpty() }?.let { extraBlockedDomains += it }
+                        Domains.fromUrl(verdict.finalUrl)?.let { extraBlockedDomains += it }
+                    }
+                }
+            }
+
+            val textToScore = if (expandedUrls.isEmpty()) {
+                text
+            } else {
+                (listOf(text) + expandedUrls).joinToString("\n")
+            }
+
+            return if (blocklist is BlocklistImpl) {
+                blocklist.check(textToScore) { domain ->
+                    Domains.matches(domain, extraBlockedDomains)
+                }
+            } else {
+                val base = blocklist.check(textToScore)
+                if (extraBlockedDomains.isNotEmpty() && "blocklisted" !in base.matched) {
+                    base.copy(
+                        score = base.score + 100,
+                        matched = base.matched + "blocklisted",
+                    )
+                } else {
+                    base
+                }
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        private fun extractNotificationText(extras: Bundle): String {
+            val parts = linkedSetOf<String>()
+            extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(parts::add)
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(parts::add)
+            val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+            val lastBundle = messages?.lastOrNull() as? Bundle
+            lastBundle?.getCharSequence("text")?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(parts::add)
+            return parts.joinToString("\n")
+        }
+    }
+}

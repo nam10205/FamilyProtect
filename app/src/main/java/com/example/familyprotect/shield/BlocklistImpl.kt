@@ -68,8 +68,11 @@ class BlocklistImpl(
         }
     }
 
-    override fun check(text: String): Risk =
-        rules?.score(text, ::isBlocked) ?: Risk(0, emptyList(), emptyList())
+    override fun check(text: String): Risk = check(text) { false }
+
+    fun check(text: String, extraBlocked: (String) -> Boolean): Risk =
+        rules?.score(text) { domain -> isBlocked(domain) || extraBlocked(domain) }
+            ?: Risk(0, emptyList(), emptyList())
 
     private fun applyDeltaInMemory(delta: BlocklistDelta) {
         delta.add.asSequence()
