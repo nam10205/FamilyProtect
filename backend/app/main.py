@@ -1,10 +1,13 @@
+import asyncio
+import contextlib
+import time
 from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 
-from app import blocklist, config, db, pairing, urlcheck
-from app.models import BlocklistDelta, CheckUrlReq, Event, PairReq, PairStatus, UrlVerdict
+from app import blocklist, config, db, heartbeat, pairing, report, urlcheck
+from app.models import BlocklistDelta, CheckUrlReq, Event, PairReq, PairStatus, UrlVerdict, WeeklyReport
 from app.notifier import Notifier, TelegramNotifier, notify_device
 
 
@@ -30,9 +33,18 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        hb_task: asyncio.Task | None = None
+        if start_background:
+            hb_task = asyncio.create_task(
+                heartbeat.run_heartbeat_loop(conn, notifier, config.HEARTBEAT_TIMEOUT_SEC)
+            )
         try:
             yield
         finally:
+            if hb_task is not None:
+                hb_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await hb_task
             if owns_http_client:
                 await client.aclose()
             conn.close()
@@ -89,8 +101,13 @@ def create_app(
         return blocklist.delta(conn, since)
 
     @app.post("/heartbeat")
-    def heartbeat(_dev: str = Depends(get_device_id)) -> dict[str, bool]:
+    def post_heartbeat(dev: str = Depends(get_device_id)) -> dict[str, bool]:
+        heartbeat.touch(conn, dev, int(time.time()))
         return {"ok": True}
+
+    @app.get("/report/weekly", response_model=WeeklyReport)
+    def get_weekly_report(dev: str = Depends(get_device_id)) -> WeeklyReport:
+        return report.weekly(conn, dev, int(time.time()))
 
     return app
 
