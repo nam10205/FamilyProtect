@@ -1,5 +1,12 @@
 package com.example.familyprotect.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,6 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
@@ -35,7 +49,40 @@ import com.example.familyprotect.R
 import com.example.familyprotect.ui.theme.Fp
 import com.example.familyprotect.ui.theme.FpType
 
-val CardShape = RoundedCornerShape(12.dp)
+/**
+ * Rounded rectangle with continuous (squircle-like) corners, the way iOS draws them:
+ * the curve starts earlier than a circular arc and eases into the straight edge.
+ */
+class SmoothShape(private val radius: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val r = with(density) { radius.toPx() }
+        val p = minOf(r * 1.28f, size.width / 2f, size.height / 2f)
+        val c = p * .32f
+        val w = size.width
+        val h = size.height
+        val path = Path().apply {
+            moveTo(p, 0f)
+            lineTo(w - p, 0f)
+            cubicTo(w - c, 0f, w, c, w, p)
+            lineTo(w, h - p)
+            cubicTo(w, h - c, w - c, h, w - p, h)
+            lineTo(p, h)
+            cubicTo(c, h, 0f, h - c, 0f, h - p)
+            lineTo(0f, p)
+            cubicTo(0f, c, c, 0f, p, 0f)
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
+val CardShape = SmoothShape(22.dp)
+val PanelShape = SmoothShape(26.dp)
+val SmallShape = SmoothShape(14.dp)
+
+/** Soft drop shadow for panels that sit on the grey ground. */
+fun Modifier.lift(shape: Shape = CardShape, elevation: Dp = 10.dp): Modifier =
+    shadow(elevation, shape, ambientColor = Color(0x14000000), spotColor = Color(0x1F000000))
 
 /* ---------- Brand ---------- */
 
@@ -65,15 +112,37 @@ fun PtitLogo(size: Dp) {
 @Composable
 fun AppBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().background(Fp.Brand).statusBarsPadding().height(60.dp).padding(end = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(Fp.Brand)
+            .statusBarsPadding()
+            .heightIn(min = 68.dp)
+            .padding(start = if (onBack != null) 8.dp else 20.dp, end = 8.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) IconBtn(FpIcons.Back, tr("Quay lại", "Back"), onBack) else Spacer(Modifier.width(16.dp))
+        if (onBack != null) {
+            ChipBtn(FpIcons.Back, tr("Quay lại", "Back"), onBack)
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
-            title, style = FpType.Headline.copy(fontSize = 20.sp), color = Fp.White,
+            title, style = FpType.Headline.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold), color = Fp.White,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
         actions()
+    }
+}
+
+/** Round translucent button that sits on the red bar: a 44dp chip inside a 56dp touch box. */
+@Composable
+fun ChipBtn(icon: ImageVector, label: String, onClick: () -> Unit, badge: Boolean = false) {
+    Box(
+        Modifier.size(56.dp).semantics { contentDescription = label }.clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(44.dp).background(Fp.White.copy(alpha = .18f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Fp.White, modifier = Modifier.size(24.dp))
+        }
+        if (badge) Box(Modifier.offset(12.dp, (-12).dp).size(10.dp).background(Color(0xFFFFC53D), CircleShape))
     }
 }
 
@@ -90,32 +159,55 @@ fun IconBtn(icon: ImageVector, label: String, onClick: () -> Unit, tint: Color =
 
 enum class Tab { Home, Activity, Family, Settings }
 
+/** Floating capsule tab bar. It overlays the page, so tab pages leave [BottomNavSpace] at the end. */
 @Composable
-fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Fp.White)) {
-        Divider()
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp)) {
-            listOf(
-                Triple(Tab.Home, FpIcons.Home, tr("Trang chủ", "Home")),
-                Triple(Tab.Activity, FpIcons.Clock, tr("Hoạt động", "Activity")),
-                Triple(Tab.Family, FpIcons.Users, tr("Người thân", "Family")),
-                Triple(Tab.Settings, FpIcons.Gear, tr("Cài đặt", "Settings")),
-            ).forEach { (tab, icon, label) ->
+fun BottomNav(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+    val items = listOf(
+        Triple(Tab.Home, FpIcons.Home, tr("Trang chủ", "Home")),
+        Triple(Tab.Activity, FpIcons.Clock, tr("Hoạt động", "Activity")),
+        Triple(Tab.Family, FpIcons.Users, tr("Người thân", "Family")),
+        Triple(Tab.Settings, FpIcons.Gear, tr("Cài đặt", "Settings")),
+    )
+    BoxWithConstraints(
+        modifier
+            .navigationBarsPadding()
+            .padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
+            .fillMaxWidth()
+            .lift(CircleShape, 16.dp)
+            .clip(CircleShape)
+            .background(Fp.White)
+            .padding(6.dp)
+            .height(64.dp),
+    ) {
+        val slot = maxWidth / items.size
+        // The tinted capsule glides to the new tab at the same pace as the page slide.
+        val x by animateDpAsState(slot * current.ordinal, tween(360, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)), label = "tabPill")
+        Box(Modifier.offset(x = x).width(slot).fillMaxHeight().clip(CircleShape).background(Fp.BrandTint))
+        Row(Modifier.fillMaxSize()) {
+            items.forEach { (tab, icon, label) ->
                 val on = tab == current
-                val c = if (on) Fp.Brand else Fp.Ink2
+                val c by animateColorAsState(if (on) Fp.Brand else Fp.Ink2, tween(240), label = "tabInk")
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.clickable(role = Role.Tab) { onSelect(tab) },
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .semantics { selected = on }
+                        .clickable(role = Role.Tab) { onSelect(tab) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(icon, null, tint = c, modifier = Modifier.size(25.dp))
-                    Spacer(Modifier.height(4.dp))
+                    Icon(icon, null, tint = c, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(label, style = FpType.Small.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium), color = c, maxLines = 1)
                 }
             }
         }
     }
 }
+
+/** Room left under scrolling tab content so the floating bar never covers the last item. */
+val BottomNavSpace = 96.dp
 
 /* ---------- Buttons ---------- */
 
@@ -142,11 +234,11 @@ fun FpButton(
         modifier
             .fillMaxWidth()
             .heightIn(min = if (big) 60.dp else 56.dp)
-            .clip(CardShape)
+            .clip(CircleShape)
             .background(bg)
-            .then(if (border != null) Modifier.border(BorderStroke(1.dp, border), CardShape) else Modifier)
+            .then(if (border != null) Modifier.border(BorderStroke(1.5.dp, border), CircleShape) else Modifier)
             .clickable(interactionSource = src, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -181,10 +273,10 @@ fun FpCard(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composa
 @Composable
 fun SectionHeader(text: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 22.dp, bottom = 6.dp).heightIn(min = 40.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 26.dp, bottom = 6.dp).heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = FpType.Title.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+        Text(text, style = FpType.Title.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold), modifier = Modifier.weight(1f))
         if (action != null) {
             Text(
                 action, style = FpType.Label.copy(fontWeight = FontWeight.SemiBold), color = Fp.Brand,
@@ -194,19 +286,40 @@ fun SectionHeader(text: String, action: String? = null, onAction: () -> Unit = {
     }
 }
 
-enum class TileTone { Brand, Ok, Warn, Info, Gray }
+enum class TileTone { Brand, Ok, Warn, Info, Violet, Gray }
 
+internal fun toneColors(tone: TileTone): Pair<Color, Color> = when (tone) {
+    TileTone.Brand -> Fp.BrandTint to Fp.Brand
+    TileTone.Ok -> Fp.OkTint to Fp.Ok
+    TileTone.Warn -> Fp.WarnTint to Fp.Warn
+    TileTone.Info -> Fp.InfoTint to Fp.Info
+    TileTone.Violet -> Fp.VioletTint to Fp.Violet
+    TileTone.Gray -> Fp.Bg to Fp.Ink2
+}
+
+/** iOS-settings style icon: white glyph on a solid rounded square. [soft] gives the tinted version. */
 @Composable
-fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Brand, size: Dp = 44.dp) {
-    val (bg, fg) = when (tone) {
-        TileTone.Brand -> Fp.BrandTint to Fp.Brand
-        TileTone.Ok -> Fp.OkTint to Fp.Ok
-        TileTone.Warn -> Fp.WarnTint to Fp.Warn
-        TileTone.Info -> Fp.InfoTint to Fp.Info
-        TileTone.Gray -> Fp.Bg to Fp.Ink2
+fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Brand, size: Dp = 44.dp, soft: Boolean = false) {
+    val (tint, strong) = toneColors(tone)
+    val solid = if (tone == TileTone.Gray) Fp.Ink3 else strong
+    Box(
+        Modifier.size(size).background(if (soft) tint else solid, SmoothShape(size * .24f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = if (soft) strong else Fp.White, modifier = Modifier.size(size * .54f))
     }
-    Box(Modifier.size(size).background(bg, RoundedCornerShape(size * .26f)), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = fg, modifier = Modifier.size(size * .52f))
+}
+
+/** Large picture mark: a glyph on a tinted disc with two soft rings, used as a screen's illustration. */
+@Composable
+fun Spot(icon: ImageVector, tone: TileTone = TileTone.Brand, size: Dp = 132.dp) {
+    val (tint, strong) = toneColors(tone)
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(tint.copy(alpha = .55f), CircleShape))
+        Box(Modifier.fillMaxSize(.78f).background(tint, CircleShape))
+        Box(Modifier.fillMaxSize(.54f).background(strong, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Fp.White, modifier = Modifier.size(size * .28f))
+        }
     }
 }
 
@@ -224,6 +337,8 @@ fun ListRow(
     tone: TileTone = TileTone.Brand,
     onClick: (() -> Unit)? = null,
     divider: Boolean = true,
+    subMaxLines: Int = Int.MAX_VALUE,
+    soft: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column {
@@ -236,29 +351,32 @@ fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (icon != null) IconTile(icon, tone)
+            if (icon != null) IconTile(icon, tone, 40.dp, soft = soft)
             Column(Modifier.weight(1f)) {
                 Text(title, style = FpType.Body.copy(fontWeight = FontWeight.SemiBold))
-                if (sub != null) Text(sub, style = FpType.Label, color = Fp.Ink2, modifier = Modifier.padding(top = 2.dp))
+                if (sub != null) {
+                    Text(
+                        sub,
+                        style = FpType.Label,
+                        color = Fp.Ink2,
+                        maxLines = subMaxLines,
+                        overflow = if (subMaxLines < Int.MAX_VALUE) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
             when {
                 trailing != null -> trailing()
-                onClick != null -> Icon(FpIcons.Chevron, null, tint = Fp.Ink3, modifier = Modifier.size(22.dp))
+                onClick != null -> Icon(FpIcons.Chevron, null, tint = Fp.Bar, modifier = Modifier.size(22.dp))
             }
         }
-        if (divider) Divider(start = if (icon != null) 74.dp else 16.dp)
+        if (divider) Divider(start = if (icon != null) 70.dp else 16.dp)
     }
 }
 
 @Composable
 fun StatusPill(text: String, tone: TileTone = TileTone.Ok) {
-    val (bg, fg) = when (tone) {
-        TileTone.Ok -> Fp.OkTint to Fp.Ok
-        TileTone.Warn -> Fp.WarnTint to Fp.Warn
-        TileTone.Info -> Fp.InfoTint to Fp.Info
-        TileTone.Gray -> Fp.Bg to Fp.Ink2
-        TileTone.Brand -> Fp.BrandTint to Fp.Brand
-    }
+    val (bg, fg) = toneColors(tone)
     Row(
         Modifier.background(bg, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -281,15 +399,20 @@ fun StepLine(n: Int, text: String) {
 }
 
 @Composable
-fun Note(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = FpType.Label, color = Fp.Ink2, modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
+fun Note(text: String, modifier: Modifier = Modifier, color: Color = Fp.Ink2) {
+    Text(text, style = FpType.Label, color = color, modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
 }
 
 /** Fixed footer for full-page alerts. */
 @Composable
 fun Foot(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Fp.White).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+        Modifier
+            .fillMaxWidth()
+            .lift(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), 12.dp)
+            .background(Fp.White, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )

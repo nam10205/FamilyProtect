@@ -10,7 +10,13 @@ data class Stats(
     val callsFiltered: Int,
     val harmfulApps: Int,
     val messagesFlagged: Int,
-)
+) {
+    /** Everything the app stopped. Home and Activity both show this same figure. */
+    val total: Int get() = linksBlocked + callsFiltered + harmfulApps + messagesFlagged
+
+    /** Scam links blocked in the browser plus scam links caught in messages. */
+    val scamLinks: Int get() = linksBlocked + messagesFlagged
+}
 
 fun statsOf(events: List<Event>, since: Long): Stats {
     var linksBlocked = 0
@@ -30,6 +36,8 @@ fun statsOf(events: List<Event>, since: Long): Stats {
             EventType.MSG_SCAM -> messagesFlagged++
             EventType.A11Y_ENABLED,
             EventType.HEARTBEAT_LOST,
+            EventType.MONEY_LOST,
+            EventType.PROTECTION_OFF,
             EventType.TEST,
             -> Unit
         }
@@ -97,3 +105,5 @@ fun dayIndexInWeek(
 }
 
 fun dayStartFor(time: Long, tz: TimeZone = TimeZone.getDefault()): Long = startOfToday(time, tz)
+
+fun shouldShowWeekChart(dayCounts: List<Int>): Boolean = dayCounts.count { it > 0 } >= 2

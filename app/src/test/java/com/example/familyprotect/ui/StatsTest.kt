@@ -4,6 +4,8 @@ import com.example.familyprotect.core.Event
 import com.example.familyprotect.core.EventType
 import com.example.familyprotect.core.Severity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
 import java.util.TimeZone
@@ -28,6 +30,7 @@ class StatsTest {
             e(EventType.COMBO_RISK),
             e(EventType.APK_RISK),
             e(EventType.MSG_SCAM),
+            e(EventType.PROTECTION_OFF),
             e(EventType.TEST),
         )
         assertEquals(
@@ -111,5 +114,14 @@ class StatsTest {
         }.timeInMillis
         assertEquals(expectedMonday, startOfWeek(sunday, tz))
         assertEquals(6, dayIndexInWeek(sunday, tz))
+    }
+
+    @Test
+    fun weekChartRequiresAtLeastTwoActiveDays() {
+        assertFalse(shouldShowWeekChart(listOf(0, 0, 0, 0, 0, 0, 0)))
+        assertFalse(shouldShowWeekChart(listOf(5, 0, 0, 0, 0, 0, 0)))
+        assertFalse(shouldShowWeekChart(listOf(0, 0, 3, 0, 0, 0, 0)))
+        assertTrue(shouldShowWeekChart(listOf(1, 0, 1, 0, 0, 0, 0)))
+        assertTrue(shouldShowWeekChart(listOf(3, 5, 4, 9, 3, 7)))
     }
 }

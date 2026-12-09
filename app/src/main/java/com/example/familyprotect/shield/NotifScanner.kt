@@ -17,6 +17,7 @@ import com.example.familyprotect.core.Backend
 import com.example.familyprotect.core.Blocklist
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Risk
 import com.example.familyprotect.core.Screens
 import com.example.familyprotect.core.Services
@@ -64,6 +65,8 @@ class NotifScanner : NotificationListenerService() {
             return
         }
 
+        if (!ProtectionPrefs.webBlock.value) return
+
         val combined = listOf(title, text)
             .filter { it.isNotBlank() }
             .distinct()
@@ -78,6 +81,7 @@ class NotifScanner : NotificationListenerService() {
                     text = combined,
                     blocklist = Services.blocklist,
                     expandShortUrl = Backend::checkUrl,
+                    enabled = ProtectionPrefs.webBlock.value,
                 )
                 if (risk.score >= SCAM_THRESHOLD) {
                     val appName = appDisplayName(pkg)
@@ -211,7 +215,9 @@ class NotifScanner : NotificationListenerService() {
             text: String,
             blocklist: Blocklist,
             expandShortUrl: suspend (String) -> UrlVerdict,
+            enabled: Boolean = true,
         ): Risk {
+            if (!enabled) return Risk(0, emptyList(), emptyList())
             val urls = Domains.extractUrls(text)
             val expandedUrls = mutableListOf<String>()
             val extraBlockedDomains = mutableSetOf<String>()

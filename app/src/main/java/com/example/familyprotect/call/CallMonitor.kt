@@ -20,6 +20,7 @@ import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
 import com.example.familyprotect.core.FamilyStore
 import com.example.familyprotect.core.Phones
+import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Severity
 import com.example.familyprotect.core.event
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +59,10 @@ object CallMonitor {
     private var callStateCallback: Any? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var comboJob: Job? = null
-    private val comboRule = ComboRule { FamilyStore.comboMinSeconds }
+    private val comboRule = ComboRule(
+        minSeconds = { FamilyStore.comboMinSeconds },
+        isEnabled = { ProtectionPrefs.bankGuard.value },
+    )
 
     private val _state = MutableStateFlow<CallState?>(null)
     val state: StateFlow<CallState?> = _state.asStateFlow()
@@ -197,7 +201,7 @@ object CallMonitor {
 
                     comboJob?.cancel()
                     if (unknown) {
-                        shouldShowBubble = true
+                        shouldShowBubble = shouldShowUnknownCallOverlay(unknown, ProtectionPrefs.callFilter.value)
                         bubblePhone = phone
                         comboJob = startComboLoop()
                     } else {
@@ -252,6 +256,9 @@ object CallMonitor {
             }
         }
     }
+
+    internal fun shouldShowUnknownCallOverlay(unknown: Boolean, callFilterEnabled: Boolean): Boolean =
+        unknown && callFilterEnabled
 
     private fun isUnknown(phone: String?): Boolean {
         val norm = phone?.let(Phones::normalize).orEmpty()

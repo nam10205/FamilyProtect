@@ -12,7 +12,9 @@ object ApkRisk {
         requested: List<String>,
         servicePerms: List<String>,
         receiverPerms: List<String>,
+        enabled: Boolean = true,
     ): List<String> {
+        if (!enabled) return emptyList()
         if (installer == PLAY_STORE_PKG) return emptyList()
 
         val reasons = mutableListOf<String>()

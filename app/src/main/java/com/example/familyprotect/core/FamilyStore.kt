@@ -28,6 +28,7 @@ object FamilyStore {
         val pairCode: String? = null,
         val paired: Boolean = false,
         val comboMinSeconds: Int = 300,
+        val ownerName: String = "",
     )
 
     private val json = Json {
@@ -48,6 +49,9 @@ object FamilyStore {
 
     private val _paired = MutableStateFlow(false)
     val pairedFlow: StateFlow<Boolean> = _paired.asStateFlow()
+
+    private val _ownerName = MutableStateFlow("")
+    val ownerNameFlow: StateFlow<String> = _ownerName.asStateFlow()
 
     val deviceId: String
         get() = synchronized(lock) { data.deviceId }
@@ -74,6 +78,15 @@ object FamilyStore {
             save()
         }
 
+    var ownerName: String
+        get() = synchronized(lock) { data.ownerName }
+        set(value) = synchronized(lock) {
+            val clean = value.trim()
+            data = data.copy(ownerName = clean)
+            _ownerName.value = clean
+            save()
+        }
+
     fun init(context: Context) {
         init(File(context.filesDir, "family.json"))
     }
@@ -86,12 +99,15 @@ object FamilyStore {
             val loaded = parsed ?: StoreData()
             val normalizedContacts = normalizeContacts(loaded.contacts)
             val fixedDeviceId = loaded.deviceId.ifBlank { UUID.randomUUID().toString() }
+            val cleanOwnerName = loaded.ownerName.trim()
             data = loaded.copy(
                 contacts = normalizedContacts,
                 deviceId = fixedDeviceId,
+                ownerName = cleanOwnerName,
             )
             publishContacts(normalizedContacts)
             _paired.value = data.paired
+            _ownerName.value = data.ownerName
             if (parsed == null || parsed.deviceId.isBlank()) {
                 save()
             }

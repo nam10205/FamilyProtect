@@ -6,6 +6,7 @@ import android.telecom.CallScreeningService
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
 import com.example.familyprotect.core.FamilyStore
+import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Services
 import com.example.familyprotect.core.Severity
 import com.example.familyprotect.core.event
@@ -28,6 +29,7 @@ class ScreeningService : CallScreeningService() {
             isWhitelisted = FamilyStore::isWhitelisted,
             isBlocked = Services.blocklist::isPhoneBlocked,
             isTempBlocked = FamilyStore::isTempBlocked,
+            isEnabled = { ProtectionPrefs.callFilter.value },
         )
         val decision = decider.decide(phone)
         if (decision == Decision.ALLOW) {

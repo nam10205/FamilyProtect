@@ -1,8 +1,12 @@
 package com.example.familyprotect.ui.screens
 
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +28,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -31,8 +37,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -43,31 +52,30 @@ import com.example.familyprotect.core.EventType
 import com.example.familyprotect.core.FamilyContact
 import com.example.familyprotect.core.FamilyStore
 import com.example.familyprotect.core.GuardService
+import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Severity
 import com.example.familyprotect.core.event
 import com.example.familyprotect.ui.*
 import com.example.familyprotect.ui.theme.Fp
 import com.example.familyprotect.ui.theme.FpType
-import java.net.URI
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-private fun AppState.tab(t: Tab) = go(
-    when (t) { Tab.Home -> Screen.Home; Tab.Activity -> Screen.Activity; Tab.Family -> Screen.Family; Tab.Settings -> Screen.Settings }
-)
-
 @Composable
-private fun TabPage(state: AppState, tab: Tab, bar: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(Fp.Bg)) {
-        bar()
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            content()
-            Spacer(Modifier.height(24.dp))
+private fun TabPage(bar: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Fp.Bg)) {
+        Column(Modifier.fillMaxSize()) {
+            bar()
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                content()
+                Spacer(Modifier.navigationBarsPadding().height(BottomNavSpace))
+            }
         }
-        BottomNav(tab) { state.tab(it) }
+        // Red strip under the status bar so scrolled content never runs into the clock and icons.
+        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Fp.Brand))
     }
 }
 
@@ -101,24 +109,85 @@ private fun formatDdMm(time: Long): String {
     return fmt.format(Date(time))
 }
 
-private fun viDayName(dayOfWeek: Int): String = when (dayOfWeek) {
-    Calendar.MONDAY -> "Thứ Hai"
-    Calendar.TUESDAY -> "Thứ Ba"
-    Calendar.WEDNESDAY -> "Thứ Tư"
-    Calendar.THURSDAY -> "Thứ Năm"
-    Calendar.FRIDAY -> "Thứ Sáu"
-    Calendar.SATURDAY -> "Thứ Bảy"
-    else -> "Chủ nhật"
+internal fun formatLatestAlert(
+    latestEventTime: Long?,
+    vi: Boolean,
+    tz: TimeZone = TimeZone.getDefault(),
+): String {
+    if (latestEventTime == null) {
+        return if (vi) "Chưa có cảnh báo nào" else "No alerts yet"
+    }
+    val cal = Calendar.getInstance(tz).apply { timeInMillis = latestEventTime }
+    val dayName = if (vi) viDayName(cal.get(Calendar.DAY_OF_WEEK))
+    else SimpleDateFormat("EEE", Locale.ENGLISH).apply { timeZone = tz }.format(Date(latestEventTime))
+    val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).apply { timeZone = tz }.format(Date(latestEventTime))
+    val ddMm = SimpleDateFormat("dd/MM", Locale.getDefault()).apply { timeZone = tz }.format(Date(latestEventTime))
+    return if (vi) "Cảnh báo gần nhất: $hm, $dayName $ddMm" else "Latest alert: $hm, $dayName $ddMm"
 }
 
-private fun formatStatusUpdated(time: Long, vi: Boolean): String {
-    val tz = TimeZone.getDefault()
-    val cal = Calendar.getInstance(tz).apply { timeInMillis = time }
-    val dayName = if (vi) viDayName(cal.get(Calendar.DAY_OF_WEEK))
-    else SimpleDateFormat("EEE", Locale.ENGLISH).apply { timeZone = tz }.format(Date(time))
-    val hm = formatTimeHHmm(time)
-    val dmy = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply { timeZone = tz }.format(Date(time))
-    return if (vi) "Cập nhật $hm, $dayName $dmy" else "Updated $hm, $dayName $dmy"
+internal data class ProtectionBannerState(
+    val allOn: Boolean,
+    val titleVi: String,
+    val titleEn: String,
+    val tone: TileTone,
+)
+
+internal fun protectionStatus(
+    callFilter: Boolean,
+    webBlock: Boolean,
+    bankGuard: Boolean,
+    apkCheck: Boolean,
+): ProtectionBannerState = if (callFilter && webBlock && bankGuard && apkCheck) {
+    ProtectionBannerState(
+        allOn = true,
+        titleVi = "Đang được bảo vệ",
+        titleEn = "Protection is on",
+        tone = TileTone.Ok,
+    )
+} else {
+    ProtectionBannerState(
+        allOn = false,
+        titleVi = "Đang tắt một phần bảo vệ",
+        titleEn = "Protection partially off",
+        tone = TileTone.Warn,
+    )
+}
+
+internal fun ownerAvatarInitial(name: String): String? {
+    val lastWord = name.trim().split(Regex("\\s+")).lastOrNull { it.isNotEmpty() } ?: return null
+    return lastWord.firstOrNull()?.uppercase()
+}
+
+internal fun weeklySummary(
+    weekTotal: Int,
+    sosCount: Int,
+    moneyLostCount: Int,
+    vi: Boolean,
+): String {
+    if (weekTotal == 0) {
+        return if (vi) "Chưa có cảnh báo nào trong tuần này." else "No alerts recorded this week."
+    }
+    val sosPart = if (vi) {
+        if (sosCount == 0) "Chưa có cuộc gọi khẩn cấp."
+        else "$sosCount lần gọi người thân khẩn cấp."
+    } else {
+        when (sosCount) {
+            0 -> "No emergency calls."
+            1 -> "1 emergency call to family."
+            else -> "$sosCount emergency calls to family."
+        }
+    }
+    val moneyPart = if (vi) {
+        if (moneyLostCount == 0) "Chưa có lần nào báo lỡ chuyển tiền."
+        else "$moneyLostCount lần báo lỡ chuyển tiền."
+    } else {
+        when (moneyLostCount) {
+            0 -> "No scam transfers reported."
+            1 -> "1 scam transfer reported."
+            else -> "$moneyLostCount scam transfers reported."
+        }
+    }
+    return "$sosPart $moneyPart"
 }
 
 private fun formatDayTitle(dayStart: Long, todayStart: Long, vi: Boolean): String {
@@ -138,11 +207,6 @@ private fun formatDayTitle(dayStart: Long, todayStart: Long, vi: Boolean): Strin
     }
 }
 
-private fun extractDomain(url: String): String = runCatching {
-    val normalized = if ("://" in url) url else "https://$url"
-    URI(normalized).host?.removePrefix("www.")?.takeIf { it.isNotBlank() }
-}.getOrNull() ?: url
-
 private fun eventIcon(type: EventType): ImageVector = when (type) {
     EventType.LINK_BLOCKED -> FpIcons.Unlink
     EventType.CALL_BLOCKED, EventType.CALL_BURST -> FpIcons.PhoneOff
@@ -152,6 +216,8 @@ private fun eventIcon(type: EventType): ImageVector = when (type) {
     EventType.APK_RISK -> FpIcons.Package
     EventType.A11Y_ENABLED -> FpIcons.Hand
     EventType.HEARTBEAT_LOST -> FpIcons.Pulse
+    EventType.MONEY_LOST -> FpIcons.Siren
+    EventType.PROTECTION_OFF -> FpIcons.Alert
     EventType.TEST -> FpIcons.Bell
 }
 
@@ -161,21 +227,15 @@ private fun eventTone(severity: Severity): TileTone = when (severity) {
     Severity.INFO -> TileTone.Info
 }
 
-private fun eventTarget(e: Event): Pair<Screen, Map<String, String>>? = when (e.type) {
-    EventType.LINK_BLOCKED -> Screen.Link to (e.url?.let { mapOf("domain" to extractDomain(it)) } ?: emptyMap())
-    EventType.APK_RISK -> Screen.Apk to buildMap { e.pkg?.let { put("pkg", it) } }
-    EventType.CALL_SOS, EventType.COMBO_RISK -> Screen.DontPay to buildMap { e.phone?.let { put("phone", it) } }
-    else -> null
-}
-
 @Composable
 private fun RealEventRow(e: Event, state: AppState, last: Boolean) {
+    val vi = LocalLang.current == Lang.VI
     val timeStr = formatTimeHHmm(e.time)
-    val extra = e.detail.ifBlank { e.url ?: e.phone ?: e.pkg ?: "" }
-    val sub = if (extra.isNotBlank()) "$timeStr · $extra" else timeStr
+    val (title, subject) = eventDisplay(e, vi)
+    val sub = if (subject.isNotBlank()) "$timeStr · $subject" else timeStr
     val nav = eventTarget(e)
     ListRow(
-        title = e.title,
+        title = title,
         sub = sub,
         icon = eventIcon(e.type),
         tone = eventTone(e.severity),
@@ -186,6 +246,7 @@ private fun RealEventRow(e: Event, state: AppState, last: Boolean) {
             }
         },
         divider = !last,
+        subMaxLines = 1,
     )
 }
 
@@ -198,147 +259,316 @@ private fun EventRow(e: Ev, state: AppState, last: Boolean) {
 }
 
 @Composable
-fun HomeScreen(state: AppState) = TabPage(state, Tab.Home, bar = { HomeBar(state) }) {
+fun HomeScreen(state: AppState) = TabPage(bar = {}) {
     val events by EventBus.events.collectAsState()
     val contacts by FamilyStore.contacts.collectAsState()
+    val ownerName by FamilyStore.ownerNameFlow.collectAsState()
+    val callFilter by ProtectionPrefs.callFilter.collectAsState()
+    val webBlock by ProtectionPrefs.webBlock.collectAsState()
+    val bankGuard by ProtectionPrefs.bankGuard.collectAsState()
+    val apkCheck by ProtectionPrefs.apkCheck.collectAsState()
     val now = remember(events) { System.currentTimeMillis() }
-    val todayStart = remember(now) { startOfToday(now) }
-    val todayStats = remember(events, todayStart) { statsOf(events, todayStart) }
-    val todayList = remember(events, todayStart) { events.filter { it.time >= todayStart } }
+    val weekStart = remember(now) { startOfWeek(now) }
     val vi = LocalLang.current == Lang.VI
-
-    Box {
-        Box(Modifier.fillMaxWidth().height(96.dp).background(Fp.Brand))
-        Column {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp)) {
-                Text(tr("Xin chào,", "Welcome,"), style = FpType.Label, color = Fp.White.copy(alpha = .85f))
-                Text("Nguyễn Thị Hoa", style = FpType.Headline.copy(fontSize = 24.sp, lineHeight = 30.sp), color = Fp.White)
-            }
-            if (state.demoMode) {
-                StatusCard(
-                    stats = Stats(linksBlocked = 2, callsFiltered = 5, harmfulApps = 0, messagesFlagged = 0),
-                    updatedText = tr("Cập nhật 09:40, Thứ Bảy 05/12/2026", "Updated 09:40, Sat 05/12/2026"),
-                )
-            } else {
-                StatusCard(
-                    stats = todayStats,
-                    updatedText = formatStatusUpdated(events.firstOrNull()?.time ?: now, vi),
-                )
-            }
-        }
+    val stats = remember(events, weekStart, state.demoMode) {
+        if (state.demoMode) Stats(linksBlocked = 9, callsFiltered = 18, harmfulApps = 1, messagesFlagged = 3) else statsOf(events, weekStart)
     }
+    val stories = remember(events, now, vi, state.demoMode) {
+        if (state.demoMode) demoHomeStories(vi) else homeStories(events, now, vi)
+    }
+    val greetingName = if (state.demoMode) "Nguyễn Thị Hoa" else ownerName.trim()
+    val bannerStatus = if (state.demoMode) {
+        protectionStatus(callFilter = true, webBlock = true, bankGuard = true, apkCheck = true)
+    } else {
+        protectionStatus(callFilter = callFilter, webBlock = webBlock, bankGuard = bankGuard, apkCheck = apkCheck)
+    }
+    val latest = if (state.demoMode) tr("Cảnh báo gần nhất: 09:40, Thứ Bảy 05/12", "Latest alert: 09:40, Sat 05/12")
+    else formatLatestAlert(events.firstOrNull()?.time, vi)
+
+    HomeHeader(state, greetingName, bannerStatus, latest)
 
     val primary = contacts.firstOrNull()
-    val callSub = when {
-        state.demoMode -> tr("Minh (con trai) · 0912 345 678", "Minh (son) · 0912 345 678")
-        primary != null -> if (primary.relation.isNotBlank()) "${primary.name} (${primary.relation}) · ${primary.phone}" else "${primary.name} · ${primary.phone}"
-        else -> tr("Chưa thêm số người thân", "No family number added")
+    val callWho = when {
+        state.demoMode -> tr("Minh (con trai)", "Minh (son)")
+        primary != null -> primary.name
+        else -> tr("Chưa thêm số", "No number yet")
     }
 
-    // Emergency call: the one action that must be found without reading.
+    // Bento: the call tile is the biggest thing on the page, the two help tiles stack beside it.
     Row(
-        Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(Fp.Brand)
-            .clickable(role = Role.Button) { state.call(CallSource.Home) }
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth().height(232.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(52.dp).background(Fp.White, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(FpIcons.Phone, null, tint = Fp.Brand, modifier = Modifier.size(26.dp))
+        Column(
+            Modifier
+                .weight(1.1f)
+                .fillMaxHeight()
+                .lift(PanelShape, 14.dp)
+                .clip(PanelShape)
+                .background(Fp.Brand)
+                .clickable(role = Role.Button) { state.call(CallSource.Home) }
+                .padding(18.dp),
+        ) {
+            Box(Modifier.size(64.dp).background(Fp.White, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(FpIcons.Phone, null, tint = Fp.Brand, modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                tr("Gọi\nngười thân", "Call\nfamily"),
+                style = FpType.Headline.copy(fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold),
+                color = Fp.White,
+            )
+            Text(callWho, style = FpType.Label, color = Fp.White.copy(alpha = .88f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
-        Column(Modifier.weight(1f)) {
-            Text(tr("Gọi người thân", "Call family"), style = FpType.Title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = Fp.White)
-            Text(callSub, style = FpType.Label, color = Fp.White.copy(alpha = .9f))
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BentoTile(
+                icon = FpIcons.Siren,
+                tone = TileTone.Brand,
+                title = tr("Lỡ chuyển tiền?", "Sent money?"),
+                outlined = true,
+                modifier = Modifier.weight(1f),
+            ) { state.go(Screen.Lost) }
+            BentoTile(
+                icon = FpIcons.Book,
+                tone = TileTone.Info,
+                title = tr("Cẩm nang", "Guide"),
+                modifier = Modifier.weight(1f),
+            ) { state.go(Screen.Guide) }
         }
-        Icon(FpIcons.Chevron, null, tint = Fp.White, modifier = Modifier.size(24.dp))
     }
 
-    SectionHeader(tr("Tiện ích", "Services"))
-    ServiceGrid(state)
-
-    SectionHeader(tr("Hoạt động hôm nay", "Today's activity"), tr("Xem tất cả", "View all")) { state.go(Screen.Activity) }
-    FpCard(padding = 0.dp) {
-        if (state.demoMode) {
-            val ev = todayEvents().take(3)
-            ev.forEachIndexed { i, e -> EventRow(e, state, i == ev.lastIndex) }
-        } else if (todayList.isEmpty()) {
-            ListRow(tr("Hôm nay chưa có gì đáng lo", "Nothing concerning today"), icon = FpIcons.ShieldOk, tone = TileTone.Ok, divider = false)
-        } else {
-            val ev = todayList.take(3)
-            ev.forEachIndexed { i, e -> RealEventRow(e, state, i == ev.lastIndex) }
-        }
-    }
-    PartnerStrip(Modifier.padding(top = 28.dp))
-}
-
-@Composable
-private fun HomeBar(state: AppState) {
-    val none = tr("Không có thông báo mới", "No new notifications")
+    SectionHeader(tr("Tuần này đã chặn", "Blocked this week"), tr("Xem tất cả", "View all")) { state.go(Screen.Activity) }
+    val summary = weekSummary(stats, vi) ?: tr("Tuần này chưa chặn gì", "Nothing blocked this week")
     Row(
-        Modifier.fillMaxWidth().background(Fp.Brand).statusBarsPadding().height(60.dp).padding(start = 16.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = summary },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        AppMark(34.dp, onRed = true)
-        Text("FamilyProtect", style = FpType.Title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = Fp.White, modifier = Modifier.weight(1f))
-        IconBtn(FpIcons.Bell, tr("Thông báo", "Notifications"), { state.say(none) })
+        StatTile(FpIcons.Unlink, TileTone.Brand, stats.scamLinks, tr("Link lừa đảo", "Scam links"), Modifier.weight(1f)) { state.go(Screen.Activity) }
+        StatTile(FpIcons.PhoneOff, TileTone.Warn, stats.callsFiltered, tr("Cuộc gọi", "Calls"), Modifier.weight(1f)) { state.go(Screen.Activity) }
+        StatTile(FpIcons.Package, TileTone.Info, stats.harmfulApps, tr("Ứng dụng", "Apps"), Modifier.weight(1f)) { state.go(Screen.Activity) }
     }
-}
 
-@Composable
-private fun StatusCard(stats: Stats, updatedText: String) {
-    FpCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTile(FpIcons.ShieldOk, TileTone.Ok, 48.dp)
-            Column(Modifier.weight(1f)) {
-                Text(tr("Đang được bảo vệ", "Protection is on"), style = FpType.Title.copy(fontWeight = FontWeight.Bold), color = Fp.Ok)
-                Text(updatedText, style = FpType.Label, color = Fp.Ink2)
-            }
+    Spacer(Modifier.height(12.dp))
+    if (stories.isEmpty()) {
+        Row(
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(CardShape).background(Fp.White).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            IconTile(FpIcons.ShieldOk, TileTone.Ok, 40.dp)
+            Text(tr("Chưa có gì đáng lo", "Nothing to worry about"), style = FpType.Body.copy(fontWeight = FontWeight.SemiBold))
         }
-        Spacer(Modifier.height(14.dp))
-        Divider()
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp).height(IntrinsicSize.Min)) {
-            listOf(
-                "${stats.linksBlocked}" to tr("Trang lừa đảo đã chặn", "Scam sites blocked"),
-                "${stats.callsFiltered}" to tr("Cuộc gọi lạ đã lọc", "Unknown calls screened"),
-                "${stats.harmfulApps}" to tr("Ứng dụng nguy hiểm", "Harmful apps"),
-            ).forEachIndexed { i, (n, label) ->
-                if (i > 0) Box(Modifier.padding(horizontal = 10.dp).width(1.dp).fillMaxHeight().background(Fp.Line))
-                Column(Modifier.weight(1f)) {
-                    Text(n, style = FpType.Figure, color = if (n == "0") Fp.Ink2 else Fp.Ink)
-                    Text(label, style = FpType.Label, color = Fp.Ink2, modifier = Modifier.padding(top = 2.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServiceGrid(state: AppState) {
-    val items = listOf(
-        Triple(FpIcons.Siren, tr("Báo mất tiền", "Report fraud")) { state.go(Screen.Lost) },
-        Triple(FpIcons.Clock, tr("Nhật ký cảnh báo", "Alert log")) { state.go(Screen.Activity) },
-        Triple(FpIcons.Chart, tr("Báo cáo tuần", "Weekly report")) { state.go(Screen.Activity) },
-        Triple(FpIcons.Users, tr("Người thân", "Family")) { state.go(Screen.Family) },
-        Triple(FpIcons.Bluetooth, tr("Nút SOS", "SOS button")) { state.call(CallSource.Ble) },
-        Triple(FpIcons.Book, tr("Cẩm nang", "Safety guide")) { state.go(Screen.Guide) },
-    )
-    FpCard(padding = 8.dp) {
-        items.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEach { (icon, label, go) ->
-                    Column(
-                        Modifier.weight(1f).clip(CardShape).clickable(role = Role.Button, onClick = go).padding(vertical = 14.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        IconTile(icon, TileTone.Brand, 52.dp)
-                        Text(label, style = FpType.Label.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            stories.forEach { story ->
+                HomeStoryCard(story) {
+                    story.target?.let { (targetScreen, targetArgs) ->
+                        state.args = targetArgs
+                        state.go(targetScreen)
                     }
                 }
+            }
+        }
+    }
+
+    Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp).fillMaxWidth().clip(CardShape).background(Fp.White).padding(vertical = 18.dp),
+    ) {
+        PartnerStrip(inset = 8.dp)
+    }
+}
+
+@Composable
+private fun HomeHeader(state: AppState, name: String, status: ProtectionBannerState, latest: String) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clipToBounds()
+            .background(Fp.Brand),
+    ) {
+        // Picture: a large shield inside soft rings, drawn behind the greeting on the right.
+        Box(Modifier.align(Alignment.BottomEnd).offset(x = 46.dp, y = 40.dp).size(230.dp).background(Fp.White.copy(alpha = .06f), CircleShape))
+        Box(Modifier.align(Alignment.BottomEnd).offset(x = 18.dp, y = 12.dp).size(170.dp).background(Fp.White.copy(alpha = .08f), CircleShape))
+        Icon(
+            FpIcons.ShieldFill, null, tint = Fp.White.copy(alpha = .16f),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 26.dp).size(112.dp),
+        )
+        Column(Modifier.statusBarsPadding().padding(bottom = 24.dp)) {
+            Row(
+                Modifier.fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                AppMark(34.dp, onRed = true)
+                Text("FamilyProtect", style = FpType.Title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = Fp.White, modifier = Modifier.weight(1f))
+                ChipBtn(FpIcons.Bell, tr("Thông báo", "Notifications"), { state.go(Screen.Activity) })
+            }
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp)) {
+                if (name.isNotEmpty()) {
+                    Text(tr("Xin chào,", "Welcome,"), style = FpType.Body, color = Fp.White.copy(alpha = .85f))
+                    Text(name, style = FpType.Display.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold), color = Fp.White)
+                } else {
+                    Text(tr("Xin chào", "Welcome"), style = FpType.Display.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold), color = Fp.White)
+                }
+                Row(
+                    Modifier.padding(top = 16.dp).background(Fp.White, CircleShape).padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        Modifier.size(28.dp).background(if (status.allOn) Fp.Ok else Fp.Warn, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(if (status.allOn) FpIcons.Check else FpIcons.Alert, null, tint = Fp.White, modifier = Modifier.size(16.dp))
+                    }
+                    Text(
+                        tr(status.titleVi, status.titleEn),
+                        style = FpType.Label.copy(fontWeight = FontWeight.Bold),
+                        color = if (status.allOn) Fp.Ok else Fp.Warn,
+                    )
+                }
+                Text(latest, style = FpType.Small, color = Fp.White.copy(alpha = .85f), modifier = Modifier.padding(top = 10.dp, start = 4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoTile(
+    icon: ImageVector,
+    tone: TileTone,
+    title: String,
+    modifier: Modifier = Modifier,
+    outlined: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .lift(PanelShape, 8.dp)
+            .clip(PanelShape)
+            .background(Fp.White)
+            .then(if (outlined) Modifier.border(1.5.dp, Fp.Brand, PanelShape) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            IconTile(icon, tone, 44.dp)
+            Spacer(Modifier.weight(1f))
+            Icon(FpIcons.Chevron, null, tint = Fp.Bar, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        Text(title, style = FpType.Title.copy(fontWeight = FontWeight.Bold), maxLines = 2)
+    }
+}
+
+@Composable
+private fun StatTile(icon: ImageVector, tone: TileTone, n: Int, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(CardShape)
+            .background(Fp.White)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+    ) {
+        IconTile(icon, tone, 36.dp, soft = true)
+        Text("$n", style = FpType.Figure.copy(fontSize = 30.sp, fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(top = 10.dp))
+        Text(label, style = FpType.Small, color = Fp.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun HomeStoryCard(story: HomeStory, onClick: (() -> Unit)?) {
+    val clickAction = if (story.target != null) onClick else null
+    when (story) {
+        is LinkStory -> {
+            Column(
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .clip(CardShape)
+                    .background(Fp.White)
+                    .then(if (clickAction != null) Modifier.clickable(role = Role.Button, onClick = clickAction) else Modifier)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .background(Fp.BrandTint, CircleShape)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(FpIcons.Alert, null, tint = Fp.Brand, modifier = Modifier.size(20.dp))
+                    Text(
+                        story.domain,
+                        style = FpType.Label.copy(fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.LineThrough),
+                        color = Fp.Brand,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(story.timePhrase, style = FpType.Small, color = Fp.Ink2, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+        is CallStory -> {
+            Row(
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .clip(CardShape)
+                    .background(Fp.Night)
+                    .then(if (clickAction != null) Modifier.clickable(role = Role.Button, onClick = clickAction) else Modifier)
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(44.dp).background(Fp.Night2, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(FpIcons.PhoneOff, null, tint = Fp.White, modifier = Modifier.size(22.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        story.phone,
+                        style = FpType.Title.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold),
+                        color = Fp.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val times = if (story.count > 1) " · " + tr("${story.count} lần", "${story.count} times") else ""
+                    Text(story.timePhrase + times, style = FpType.Small, color = Fp.NightSub)
+                }
+                Text(
+                    story.chip,
+                    style = FpType.Small.copy(fontWeight = FontWeight.Bold),
+                    color = Fp.White,
+                    modifier = Modifier.background(Fp.Brand, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        }
+        is AppStory -> {
+            FpCard(padding = 0.dp) {
+                ListRow(
+                    title = story.name,
+                    sub = story.timePhrase,
+                    icon = FpIcons.Package,
+                    tone = TileTone.Warn,
+                    onClick = clickAction,
+                    divider = false,
+                )
+            }
+        }
+        is OtherStory -> {
+            FpCard(padding = 0.dp) {
+                ListRow(
+                    title = story.title,
+                    sub = story.timePhrase,
+                    icon = eventIcon(story.type),
+                    tone = eventTone(story.severity),
+                    onClick = clickAction,
+                    divider = false,
+                )
             }
         }
     }
@@ -350,7 +580,7 @@ private val demoWeek = listOf(3, 5, 4, 9, 3, 7, null)
 private const val DEMO_TODAY = 5
 
 @Composable
-fun ActivityScreen(state: AppState) = TabPage(state, Tab.Activity, bar = { AppBar(tr("Hoạt động", "Activity")) }) {
+fun ActivityScreen(state: AppState) = TabPage(bar = { AppBar(tr("Hoạt động", "Activity")) }) {
     if (state.demoMode) {
         val demoFull = listOf(
             tr("Thứ Hai 30/11", "Monday 30/11"), tr("Thứ Ba 01/12", "Tuesday 01/12"), tr("Thứ Tư 02/12", "Wednesday 02/12"),
@@ -360,7 +590,7 @@ fun ActivityScreen(state: AppState) = TabPage(state, Tab.Activity, bar = { AppBa
         FpCard {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("31", style = FpType.Figure.copy(fontSize = 34.sp, lineHeight = 38.sp))
-                Text(tr("lượt can thiệp", "interventions"), style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(bottom = 4.dp))
+                Text(tr("lần đã chặn", "blocked"), style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(bottom = 4.dp))
             }
             Text(
                 tr("Không phát sinh giao dịch mất tiền. 1 lần gọi người thân khẩn cấp.", "No money lost. 1 emergency call to family."),
@@ -373,8 +603,8 @@ fun ActivityScreen(state: AppState) = TabPage(state, Tab.Activity, bar = { AppBa
         FpCard(padding = 0.dp) {
             CountRow(FpIcons.Unlink, TileTone.Brand, tr("Trang web lừa đảo", "Scam websites"), 9)
             CountRow(FpIcons.PhoneOff, TileTone.Warn, tr("Cuộc gọi lạ đã lọc", "Unknown calls screened"), 18)
-            CountRow(FpIcons.Message, TileTone.Info, tr("Tin nhắn chứa link độc hại", "Messages with harmful links"), 3)
-            CountRow(FpIcons.Package, TileTone.Brand, tr("Ứng dụng nguy hiểm đã gỡ", "Harmful apps removed"), 1, last = true)
+            CountRow(FpIcons.Message, TileTone.Violet, tr("Tin nhắn chứa link lừa đảo", "Messages with scam links"), 3)
+            CountRow(FpIcons.Package, TileTone.Info, tr("Ứng dụng nguy hiểm đã gỡ", "Harmful apps removed"), 1, last = true)
         }
 
         SectionHeader(tr("Nhật ký", "Log"))
@@ -406,6 +636,7 @@ fun ActivityScreen(state: AppState) = TabPage(state, Tab.Activity, bar = { AppBa
     val weekStats = remember(events, weekStart) { statsOf(events, weekStart) }
     val weekTotal = remember(dayCounts) { dayCounts.sum() }
     val sosCount = remember(events, weekStart) { events.count { it.time >= weekStart && it.type == EventType.CALL_SOS } }
+    val moneyLostCount = remember(events, weekStart) { events.count { it.time >= weekStart && it.type == EventType.MONEY_LOST } }
 
     val tz = TimeZone.getDefault()
     val sundayTime = remember(weekStart) {
@@ -432,24 +663,27 @@ fun ActivityScreen(state: AppState) = TabPage(state, Tab.Activity, bar = { AppBa
     SectionHeader(weekRangeText)
     FpCard {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("$weekTotal", style = FpType.Figure.copy(fontSize = 34.sp, lineHeight = 38.sp))
-            Text(tr("lượt can thiệp", "interventions"), style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(bottom = 4.dp))
+            Text("${weekStats.total}", style = FpType.Figure.copy(fontSize = 34.sp, lineHeight = 38.sp))
+            Text(tr("lần đã chặn", "blocked"), style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(bottom = 4.dp))
         }
-        val summaryText = when {
-            weekTotal == 0 -> tr("Chưa có cảnh báo nào trong tuần này.", "No alerts recorded this week.")
-            sosCount > 0 -> tr("Không phát sinh giao dịch mất tiền. $sosCount lần gọi người thân khẩn cấp.", "No money lost. $sosCount emergency calls to family.")
-            else -> tr("Không phát sinh giao dịch mất tiền. Chưa có cuộc gọi khẩn cấp.", "No money lost. No emergency calls.")
-        }
+        val summaryText = weeklySummary(
+            weekTotal = weekTotal,
+            sosCount = sosCount,
+            moneyLostCount = moneyLostCount,
+            vi = vi,
+        )
         Text(summaryText, style = FpType.Label, color = Fp.Ink2, modifier = Modifier.padding(top = 4.dp))
-        WeekChart(dayCounts.mapIndexed { i, c -> if (i <= todayIdx) c else null }, todayIdx, fullLabels)
+        if (shouldShowWeekChart(dayCounts)) {
+            WeekChart(dayCounts.mapIndexed { i, c -> if (i <= todayIdx) c else null }, todayIdx, fullLabels)
+        }
     }
 
     SectionHeader(tr("Phân loại", "By type"))
     FpCard(padding = 0.dp) {
         CountRow(FpIcons.Unlink, TileTone.Brand, tr("Trang web lừa đảo", "Scam websites"), weekStats.linksBlocked)
         CountRow(FpIcons.PhoneOff, TileTone.Warn, tr("Cuộc gọi lạ đã lọc", "Unknown calls screened"), weekStats.callsFiltered)
-        CountRow(FpIcons.Message, TileTone.Info, tr("Tin nhắn chứa link độc hại", "Messages with harmful links"), weekStats.messagesFlagged)
-        CountRow(FpIcons.Package, TileTone.Brand, tr("Ứng dụng nguy hiểm", "Harmful apps"), weekStats.harmfulApps, last = true)
+        CountRow(FpIcons.Message, TileTone.Violet, tr("Tin nhắn chứa link lừa đảo", "Messages with scam links"), weekStats.messagesFlagged)
+        CountRow(FpIcons.Package, TileTone.Info, tr("Ứng dụng nguy hiểm", "Harmful apps"), weekStats.harmfulApps, last = true)
     }
 
     SectionHeader(tr("Nhật ký", "Log"))
@@ -476,7 +710,7 @@ private fun DayLabel(text: String) =
 
 @Composable
 private fun CountRow(icon: ImageVector, tone: TileTone, label: String, n: Int, last: Boolean = false) {
-    ListRow(label, icon = icon, tone = tone, divider = !last) {
+    ListRow(label, icon = icon, tone = tone, divider = !last, soft = true) {
         Text("$n", style = FpType.Title.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"))
     }
 }
@@ -541,9 +775,10 @@ fun FamilyScreen(state: AppState) {
     var editingIndex by remember { mutableStateOf<Int?>(null) }
     var deletingIndex by remember { mutableStateOf<Int?>(null) }
 
-    TabPage(state, Tab.Family, bar = {
+    TabPage(bar = {
         AppBar(tr("Người thân", "Family")) {
-            IconBtn(
+            // Outside demo the big "Thêm người thân" button under the list is the one add action.
+            if (state.demoMode) ChipBtn(
                 FpIcons.Plus,
                 tr("Thêm người thân", "Add family member"),
                 {
@@ -813,9 +1048,33 @@ internal fun parseValidComboMinSeconds(input: String): Int? {
     return parsed.takeIf { it in COMBO_MIN_SECONDS_MIN..COMBO_MIN_SECONDS_MAX }
 }
 
+internal fun protectionOffEvent(featureTitleVi: String): Event = event(
+    type = EventType.PROTECTION_OFF,
+    severity = Severity.WARN,
+    title = "Bố/mẹ đã tắt: $featureTitleVi",
+)
+
+private data class ProtectionToggleSpec(
+    val titleVi: String,
+    val titleEn: String,
+    val shortVi: String,
+    val shortEn: String,
+    val setEnabled: (Boolean) -> Unit,
+)
+
+/** Last permission check, so revisiting Settings shows the right state on its first frame. */
+@Volatile private var lastPermStates: Map<Perm, Boolean> = emptyMap()
+
+/** Runs the permission checks in the background at app start so the Settings tab has them ready. */
+suspend fun primePermissionStates(ctx: android.content.Context) {
+    lastPermStates = withContext(Dispatchers.Default) { Perm.entries.associateWith { it.granted(ctx) } }
+}
+
 @Composable
 fun SettingsScreen(state: AppState) {
     var langOpen by remember { mutableStateOf(false) }
+    var ownerEditOpen by remember { mutableStateOf(false) }
+    var pendingDisable by remember { mutableStateOf<ProtectionToggleSpec?>(null) }
     val ctx = LocalContext.current
     val activity = remember(ctx) { ctx.findComponentActivity() }
     var permRefreshTick by remember { mutableIntStateOf(0) }
@@ -835,34 +1094,117 @@ fun SettingsScreen(state: AppState) {
         }
     }
 
-    val permStates = remember(permRefreshTick, ctx) {
-        Perm.entries.associateWith { it.granted(ctx) }
+    // Each check is a call into the system, so run them off the UI thread; the tab would
+    // otherwise stall on its first frame while sliding in. The last result shows meanwhile.
+    val permStates by produceState(lastPermStates, permRefreshTick, ctx) {
+        value = withContext(Dispatchers.Default) { Perm.entries.associateWith { it.granted(ctx) } }
+        lastPermStates = value
     }
     val paired by FamilyStore.pairedFlow.collectAsState()
+    val ownerName by FamilyStore.ownerNameFlow.collectAsState()
+    val callFilter by ProtectionPrefs.callFilter.collectAsState()
+    val webBlock by ProtectionPrefs.webBlock.collectAsState()
+    val bankGuard by ProtectionPrefs.bankGuard.collectAsState()
+    val apkCheck by ProtectionPrefs.apkCheck.collectAsState()
+    val protectionBanner = if (state.demoMode) {
+        protectionStatus(callFilter = true, webBlock = true, bankGuard = true, apkCheck = true)
+    } else {
+        protectionStatus(callFilter = callFilter, webBlock = webBlock, bankGuard = bankGuard, apkCheck = apkCheck)
+    }
     var comboText by remember { mutableStateOf(FamilyStore.comboMinSeconds.toString()) }
     val comboInvalid = parseValidComboMinSeconds(comboText) == null
 
-    TabPage(state, Tab.Settings, bar = { AppBar(tr("Cài đặt", "Settings")) }) {
+    val callFilterSpec = ProtectionToggleSpec(
+        titleVi = "Lọc cuộc gọi lạ",
+        titleEn = "Screen unknown calls",
+        shortVi = "cuộc gọi từ số lạ",
+        shortEn = "calls from unknown numbers",
+        setEnabled = ProtectionPrefs::setCallFilter,
+    )
+    val webBlockSpec = ProtectionToggleSpec(
+        titleVi = "Chặn trang web lừa đảo",
+        titleEn = "Block scam websites",
+        shortVi = "trang web và tin nhắn lừa đảo",
+        shortEn = "scam websites and messages",
+        setEnabled = ProtectionPrefs::setWebBlock,
+    )
+    val bankGuardSpec = ProtectionToggleSpec(
+        titleVi = "Giám sát ứng dụng ngân hàng",
+        titleEn = "Banking app guard",
+        shortVi = "việc mở ứng dụng ngân hàng khi đang gọi số lạ",
+        shortEn = "opening banking apps during unknown calls",
+        setEnabled = ProtectionPrefs::setBankGuard,
+    )
+    val apkCheckSpec = ProtectionToggleSpec(
+        titleVi = "Kiểm tra ứng dụng mới",
+        titleEn = "Check new apps",
+        shortVi = "ứng dụng nguy hiểm cài từ ngoài CH Play",
+        shortEn = "harmful apps installed outside Google Play",
+        setEnabled = ProtectionPrefs::setApkCheck,
+    )
+
+    TabPage(bar = { AppBar(tr("Cài đặt", "Settings")) }) {
         Spacer(Modifier.height(16.dp))
-        FpCard {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(56.dp).background(Fp.Brand, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("H", style = FpType.Headline, color = Fp.White)
+        val displayOwnerName = if (state.demoMode) "Nguyễn Thị Hoa" else ownerName.ifBlank { tr("Chủ máy", "Phone owner") }
+        val avatarInitial = if (state.demoMode) "H" else ownerAvatarInitial(ownerName)
+        FpCard(padding = 0.dp) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (!state.demoMode) Modifier.clickable(role = Role.Button) { ownerEditOpen = true } else Modifier)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(Modifier.size(64.dp).background(Fp.Brand, CircleShape), contentAlignment = Alignment.Center) {
+                    if (avatarInitial != null) {
+                        Text(avatarInitial, style = FpType.Display, color = Fp.White)
+                    } else {
+                        Icon(FpIcons.User, null, tint = Fp.White, modifier = Modifier.size(28.dp))
+                    }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Nguyễn Thị Hoa", style = FpType.Title.copy(fontWeight = FontWeight.Bold))
-                    Text("0903 *** 218", style = FpType.Label.copy(fontFeatureSettings = "tnum"), color = Fp.Ink2)
-                    Box(Modifier.padding(top = 6.dp)) { StatusPill(tr("Đang được bảo vệ", "Protected")) }
+                    Text(displayOwnerName, style = FpType.Headline)
+                    Box(Modifier.padding(top = 6.dp)) {
+                        StatusPill(
+                            text = if (protectionBanner.allOn) tr("Đang được bảo vệ", "Protected") else tr(protectionBanner.titleVi, protectionBanner.titleEn),
+                            tone = protectionBanner.tone,
+                        )
+                    }
+                }
+                if (!state.demoMode) {
+                    Icon(FpIcons.Edit, null, tint = Fp.Ink3, modifier = Modifier.size(20.dp))
                 }
             }
         }
 
         SectionHeader(tr("Bảo vệ", "Protection"))
         FpCard(padding = 0.dp) {
-            ToggleRow(FpIcons.PhoneOff, tr("Lọc cuộc gọi lạ", "Screen unknown calls"), tr("Cảnh báo và từ chối số lừa đảo", "Warn about and decline scam numbers"))
-            ToggleRow(FpIcons.Unlink, tr("Chặn trang web lừa đảo", "Block scam websites"), tr("Áp dụng cho trình duyệt và tin nhắn", "In the browser and in messages"))
-            ToggleRow(FpIcons.Bank, tr("Giám sát ứng dụng ngân hàng", "Banking app guard"), tr("Cảnh báo khi mở ngân hàng trong cuộc gọi lạ", "Warn when banking is opened during an unknown call"))
-            ToggleRow(FpIcons.Package, tr("Kiểm tra ứng dụng mới", "Check new apps"), tr("Cảnh báo ứng dụng ngoài CH Play", "Warn about apps from outside Google Play"), last = true)
+            ToggleRow(
+                icon = FpIcons.PhoneOff,
+                title = tr(callFilterSpec.titleVi, callFilterSpec.titleEn),
+                checked = callFilter,
+                onToggle = { next -> if (next) callFilterSpec.setEnabled(true) else pendingDisable = callFilterSpec },
+            )
+            ToggleRow(
+                icon = FpIcons.Unlink,
+                title = tr(webBlockSpec.titleVi, webBlockSpec.titleEn),
+                checked = webBlock,
+                onToggle = { next -> if (next) webBlockSpec.setEnabled(true) else pendingDisable = webBlockSpec },
+            )
+            ToggleRow(
+                icon = FpIcons.Bank,
+                title = tr(bankGuardSpec.titleVi, bankGuardSpec.titleEn),
+                checked = bankGuard,
+                onToggle = { next -> if (next) bankGuardSpec.setEnabled(true) else pendingDisable = bankGuardSpec },
+            )
+            ToggleRow(
+                icon = FpIcons.Package,
+                title = tr(apkCheckSpec.titleVi, apkCheckSpec.titleEn),
+                checked = apkCheck,
+                onToggle = { next -> if (next) apkCheckSpec.setEnabled(true) else pendingDisable = apkCheckSpec },
+                last = true,
+            )
         }
 
         SectionHeader(tr("Quyền của ứng dụng", "App permissions"))
@@ -883,9 +1225,21 @@ fun SettingsScreen(state: AppState) {
         }
 
         SectionHeader(tr("Thiết bị", "Devices"))
+        val bleNotReadyMsg = tr(
+            "Nút cầm tay chưa có trong bản thử nghiệm này",
+            "The handheld button is not available in this test build",
+        )
         FpCard(padding = 0.dp) {
-            ListRow(tr("Nút SOS cầm tay", "Handheld SOS button"), tr("Đã kết nối · Pin 80%", "Connected · Battery 80%"), FpIcons.Bluetooth, TileTone.Info,
-                onClick = { state.call(CallSource.Ble) }, divider = false)
+            ListRow(
+                title = tr("Nút SOS cầm tay", "Handheld SOS button"),
+                sub = if (state.demoMode) tr("Đã kết nối · Pin 80%", "Connected · Battery 80%") else tr("Chưa kết nối", "Not connected"),
+                icon = FpIcons.Bluetooth,
+                tone = if (state.demoMode) TileTone.Info else TileTone.Gray,
+                onClick = {
+                    if (state.demoMode) state.call(CallSource.Ble) else state.say(bleNotReadyMsg)
+                },
+                divider = false,
+            )
         }
 
         SectionHeader(tr("Chung", "General"))
@@ -1042,6 +1396,113 @@ fun SettingsScreen(state: AppState) {
     }
 
     if (langOpen) LanguageDialog(state.lang, onPick = { state.changeLang(it); langOpen = false }, onDismiss = { langOpen = false })
+    if (ownerEditOpen) {
+        OwnerNameDialog(
+            initialName = ownerName,
+            onSave = {
+                FamilyStore.ownerName = it
+                ownerEditOpen = false
+            },
+            onDismiss = { ownerEditOpen = false },
+        )
+    }
+    pendingDisable?.let { spec ->
+        val feature = tr(spec.titleVi, spec.titleEn)
+        val shortThing = tr(spec.shortVi, spec.shortEn)
+        AlertDialog(
+            onDismissRequest = { pendingDisable = null },
+            containerColor = Fp.White,
+            title = { Text(tr("Tắt $feature?", "Turn off $feature?"), style = FpType.Headline) },
+            text = {
+                Text(
+                    tr(
+                        "Bố/mẹ sẽ không được cảnh báo về $shortThing cho tới khi bật lại.",
+                        "You will not be warned about $shortThing until this is turned back on.",
+                    ),
+                    style = FpType.Body,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        spec.setEnabled(false)
+                        if (!state.demoMode) {
+                            EventBus.report(protectionOffEvent(spec.titleVi))
+                        }
+                        pendingDisable = null
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(tr("Tắt", "Turn off"), style = FpType.Button, color = Fp.Brand)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingDisable = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(tr("Giữ bật", "Keep on"), style = FpType.Button, color = Fp.Ink2)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun OwnerNameDialog(
+    initialName: String,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Fp.White,
+        title = { Text(tr("Tên chủ máy", "Owner's name"), style = FpType.Headline) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                textStyle = FpType.Body,
+                placeholder = {
+                    Text(
+                        tr("Tên của bố/mẹ (không bắt buộc)", "Owner's name (optional)"),
+                        style = FpType.Body,
+                        color = Fp.Ink3,
+                    )
+                },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    imeAction = ImeAction.Done,
+                ),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Fp.Brand,
+                    unfocusedBorderColor = Fp.Line,
+                    focusedTextColor = Fp.Ink,
+                    unfocusedTextColor = Fp.Ink,
+                    cursorColor = Fp.Brand,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(name) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(tr("Lưu", "Save"), style = FpType.Button, color = Fp.Brand)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(tr("Hủy", "Cancel"), style = FpType.Button, color = Fp.Ink2)
+            }
+        },
+    )
 }
 
 @Composable
@@ -1055,27 +1516,29 @@ private fun PermissionRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr(perm.vi, perm.en), style = FpType.Body.copy(fontWeight = FontWeight.SemiBold))
-                StatusPill(
-                    text = if (granted) tr("Đã bật", "Enabled") else tr("Chưa bật", "Not enabled"),
-                    tone = if (granted) TileTone.Ok else TileTone.Brand,
-                )
-            }
-            if (!granted) {
+            Text(tr(perm.vi, perm.en), style = FpType.Body, modifier = Modifier.weight(1f))
+            if (granted) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(tr("Đã bật", "On"), style = FpType.Label, color = Fp.Ok)
+                    Box(Modifier.size(24.dp).background(Fp.Ok, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(FpIcons.Check, null, tint = Fp.White, modifier = Modifier.size(15.dp))
+                    }
+                }
+            } else {
                 Box(
                     Modifier
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = 44.dp)
                         .defaultMinSize(minWidth = 72.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(CircleShape)
                         .background(Fp.Brand)
                         .clickable(role = Role.Button, onClick = onEnable)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(tr("Bật", "Enable"), style = FpType.Button, color = Fp.White)
@@ -1087,11 +1550,17 @@ private fun PermissionRow(
 }
 
 @Composable
-private fun ToggleRow(icon: ImageVector, title: String, sub: String, last: Boolean = false) {
-    var on by remember { mutableStateOf(true) }
-    ListRow(title, sub, icon, TileTone.Brand, onClick = { on = !on }, divider = !last) {
+private fun ToggleRow(
+    icon: ImageVector,
+    title: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+    last: Boolean = false,
+) {
+    ListRow(title, null, icon, if (checked) TileTone.Brand else TileTone.Gray, onClick = { onToggle(!checked) }, divider = !last, soft = true) {
         Switch(
-            checked = on, onCheckedChange = { on = it },
+            checked = checked,
+            onCheckedChange = onToggle,
             colors = SwitchDefaults.colors(checkedTrackColor = Fp.Brand, checkedThumbColor = Fp.White, uncheckedTrackColor = Fp.Line, uncheckedBorderColor = Fp.Bar),
         )
     }
@@ -1124,38 +1593,56 @@ private fun LanguageDialog(current: Lang, onPick: (Lang) -> Unit, onDismiss: () 
 
 @Composable
 fun GuideScreen(state: AppState) {
+    val tips = listOf(
+        GuideTip(FpIcons.PhoneOff, TileTone.Brand,
+            tr("Công an không gọi điện đòi tiền", "Police never call asking for money"),
+            tr("Không chuyển tiền, không đọc OTP, không cài ứng dụng theo cuộc gọi.", "No transfers, no OTP, no app installs on a call.")),
+        GuideTip(FpIcons.Key, TileTone.Warn,
+            tr("Không đọc mã OTP cho ai", "Never read out your OTP"),
+            tr("Ngân hàng không bao giờ hỏi mã OTP.", "Banks never ask for it.")),
+        GuideTip(FpIcons.Package, TileTone.Info,
+            tr("Chỉ cài ứng dụng từ CH Play", "Install apps only from Google Play"),
+            tr("Ứng dụng gửi qua Zalo hay SMS thường là giả.", "Apps sent over Zalo or SMS are usually fake.")),
+        GuideTip(FpIcons.Users, TileTone.Ok,
+            tr("Hỏi người thân trước", "Ask family first"),
+            tr("Ai giục chuyển tiền gấp, hãy gọi con trước.", "If someone rushes you to pay, call your child first.")),
+        GuideTip(FpIcons.Bank, TileTone.Brand,
+            tr("Lỡ chuyển tiền: gọi ngân hàng ngay", "Sent money: call the bank now"),
+            tr("Khóa tài khoản, rồi báo công an 113.", "Lock the account, then call police on 113.")),
+    )
     Column(Modifier.fillMaxSize().background(Fp.Bg)) {
-        AppBar(tr("Cẩm nang phòng chống lừa đảo", "Scam prevention guide"), onBack = { state.back() })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 8.dp, bottom = 24.dp)) {
-            listOf(
-                tr("Công an không làm việc qua điện thoại", "Police do not handle cases by phone") to
-                    tr("Cơ quan công an không yêu cầu chuyển tiền, đọc mã OTP hay cài ứng dụng qua cuộc gọi thoại hoặc video.",
-                        "Police never ask you to transfer money, read out an OTP or install an app during a voice or video call."),
-                tr("Không cung cấp mã OTP", "Never share your OTP") to
-                    tr("Ngân hàng không bao giờ hỏi mã OTP. Mã OTP chỉ dùng khi chính chủ tài khoản thực hiện giao dịch.",
-                        "Banks never ask for your OTP. It is only for transactions the account owner makes."),
-                tr("Chỉ cài ứng dụng từ CH Play", "Install apps only from Google Play") to
-                    tr("Ứng dụng giả mạo VNeID, ngân hàng hay cơ quan thuế thường được gửi qua Zalo hoặc tin nhắn SMS.",
-                        "Fake VNeID, bank and tax apps usually arrive through Zalo or SMS links."),
-                tr("Xác minh với người thân", "Check with family first") to
-                    tr("Khi có người yêu cầu chuyển tiền gấp, hãy gọi cho người thân trước khi làm theo.",
-                        "When someone asks for money urgently, call your family before doing anything."),
-                tr("Lỡ chuyển tiền: hành động ngay", "Sent money: act at once") to
-                    tr("Gọi tổng đài ngân hàng để khóa tài khoản, sau đó trình báo cơ quan công an gần nhất.",
-                        "Call your bank's hotline to lock the account, then report to the nearest police station."),
-            ).forEachIndexed { i, (title, body) ->
-                FpCard(Modifier.padding(top = 12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.size(30.dp).background(Fp.Brand, CircleShape), contentAlignment = Alignment.Center) {
-                            Text("${i + 1}", style = FpType.Label.copy(fontWeight = FontWeight.Bold), color = Fp.White)
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(title, style = FpType.Title.copy(fontWeight = FontWeight.Bold))
-                            Text(body, style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(top = 4.dp))
-                        }
-                    }
-                }
+        AppBar(tr("Cẩm nang", "Guide"), onBack = { state.back() })
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            tips.forEach { tip -> GuideCard(tip) }
+        }
+    }
+}
+
+private class GuideTip(val icon: ImageVector, val tone: TileTone, val title: String, val body: String)
+
+@Composable
+private fun GuideCard(tip: GuideTip) {
+    val (tint, strong) = toneColors(tip.tone)
+    Column(Modifier.fillMaxWidth().clip(PanelShape).background(Fp.White)) {
+        // Picture panel: the tip's glyph as a solid badge, echoed large and faint off the right edge.
+        Box(Modifier.fillMaxWidth().height(116.dp).background(tint).clipToBounds()) {
+            Icon(
+                tip.icon, null, tint = strong.copy(alpha = .13f),
+                modifier = Modifier.align(Alignment.CenterEnd).offset(x = 28.dp, y = 10.dp).size(150.dp).rotate(-12f),
+            )
+            Box(
+                Modifier.align(Alignment.CenterStart).padding(start = 20.dp).size(68.dp).background(strong, SmoothShape(18.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(tip.icon, null, tint = Fp.White, modifier = Modifier.size(34.dp))
             }
+        }
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 18.dp)) {
+            Text(tip.title, style = FpType.Title.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold))
+            Text(tip.body, style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

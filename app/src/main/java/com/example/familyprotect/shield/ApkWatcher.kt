@@ -15,6 +15,7 @@ import com.example.familyprotect.MainActivity
 import com.example.familyprotect.R
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Screens
 import com.example.familyprotect.core.Severity
 import com.example.familyprotect.core.event
@@ -27,6 +28,7 @@ class ApkWatcher : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_PACKAGE_ADDED) return
         if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+        if (!ProtectionPrefs.apkCheck.value) return
 
         val pkg = intent.data?.schemeSpecificPart?.takeIf { it.isNotBlank() } ?: return
         if (pkg == context.packageName) return
@@ -61,6 +63,7 @@ class ApkWatcher : BroadcastReceiver() {
             requested = info.requestedPermissions?.toList().orEmpty(),
             servicePerms = info.services?.mapNotNull { it.permission }.orEmpty(),
             receiverPerms = info.receivers?.mapNotNull { it.permission }.orEmpty(),
+            enabled = ProtectionPrefs.apkCheck.value,
         )
         if (reasons.isEmpty()) return
         if (!deduper.shouldReport(pkg)) return

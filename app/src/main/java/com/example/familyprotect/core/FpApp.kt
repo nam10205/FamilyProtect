@@ -8,6 +8,7 @@ class FpApp : Application() {
     override fun onCreate() {
         super.onCreate()
         FamilyStore.init(this)
+        ProtectionPrefs.init(this)
         EventBus.init(this)
         CallModule.install(this)
         ShieldModule.install(this)

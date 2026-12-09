@@ -53,4 +53,10 @@ class ComboRuleTest {
         val secondCall = call.copy(startedAt = 100_000)
         assertEquals("BIDV", r.check(secondCall, setOf("com.vnpay.bidv"), now = 131_000))
     }
+
+    @Test
+    fun disabledBankGuardDoesNotTrigger() {
+        val r = ComboRule(isEnabled = { false }) { 300 }
+        assertNull(r.check(call, setOf("com.vnpay.Agribank3g"), now = 400_000))
+    }
 }

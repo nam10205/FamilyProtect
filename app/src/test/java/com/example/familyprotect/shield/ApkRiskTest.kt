@@ -46,4 +46,15 @@ class ApkRiskTest {
             emptyList(),
         ).isEmpty(),
     )
+
+    @Test
+    fun disabledApkCheckReturnsNoReasons() = assertTrue(
+        ApkRisk.dangerousReasons(
+            null,
+            listOf("android.permission.RECEIVE_SMS"),
+            listOf("android.permission.BIND_ACCESSIBILITY_SERVICE"),
+            listOf("android.permission.BIND_DEVICE_ADMIN"),
+            enabled = false,
+        ).isEmpty(),
+    )
 }

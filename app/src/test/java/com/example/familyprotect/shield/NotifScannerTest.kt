@@ -125,4 +125,20 @@ class NotifScannerTest {
         assertEquals("Messenger", NotifScanner.appDisplayName("com.facebook.orca"))
         assertEquals("Tin nhắn", NotifScanner.appDisplayName("com.google.android.apps.messaging"))
     }
+
+    @Test
+    fun disabledWebBlockSkipsMessageEvaluationAndDnsBlock() = runTest {
+        val risk = NotifScanner.evaluateMessage(
+            text = "Xem tai https://vneid-gov.com/xac-thuc",
+            blocklist = blocklist,
+            expandShortUrl = { error("should not expand") },
+            enabled = false,
+        )
+        assertEquals(0, risk.score)
+        assertTrue(risk.matched.isEmpty())
+        assertTrue(risk.urls.isEmpty())
+
+        assertTrue(DnsVpnService.shouldBlockDomain("vneid-gov.com", webBlockEnabled = true) { true })
+        assertFalse(DnsVpnService.shouldBlockDomain("vneid-gov.com", webBlockEnabled = false) { true })
+    }
 }
