@@ -1,0 +1,14 @@
+# Demo scam domains
+vneid-gov.com
+dichvucong-vn.top
+bocongan-gov.vn.com
+phatnguoi-csgt.online
+nhanthuong-vietcombank.click
+
+# DoH providers (blocked so browsers fall back to plain DNS)
+dns.google
+cloudflare-dns.com
+one.one.one.one
+dns.quad9.net
+doh.opendns.com
+mozilla.cloudflare-dns.com
