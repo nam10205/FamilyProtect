@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "threshold": 60,
+  "rules": [
+    {"id": "kw_phat_nguoi", "type": "keyword", "patterns": ["phat nguoi"], "score": 40},
+    {"id": "kw_khoa_sim", "type": "keyword", "patterns": ["khoa sim", "thue bao se bi khoa"], "score": 40},
+    {"id": "kw_chuan_hoa", "type": "keyword", "patterns": ["chuan hoa thong tin", "cap nhat thong tin"], "score": 30},
+    {"id": "kw_vneid", "type": "keyword", "patterns": ["vneid muc 2", "dinh danh muc 2", "kich hoat vneid"], "score": 40},
+    {"id": "kw_hoan_thue", "type": "keyword", "patterns": ["hoan thue", "hoan tien thue"], "score": 40},
+    {"id": "kw_chuyen_tien", "type": "keyword", "patterns": ["chuyen khoan ngay", "nop phat", "ma otp"], "score": 30},
+    {"id": "apk_link", "type": "url_suffix", "patterns": [".apk"], "score": 60},
+    {"id": "fake_gov", "type": "domain_contains", "patterns": ["gov", "vneid", "dichvucong", "bocongan", "csgt"], "except_suffix": [".gov.vn"], "score": 50},
+    {"id": "punycode", "type": "punycode", "score": 40},
+    {"id": "blocklisted", "type": "blocklist", "score": 100}
+  ]
+}

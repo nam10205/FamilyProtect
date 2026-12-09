@@ -1,0 +1,128 @@
+package com.example.familyprotect.shield
+
+import com.example.familyprotect.core.UrlVerdict
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class NotifScannerTest {
+    private val rules = RuleEngine(File("src/main/assets/shield/rules_vn.json").readText())
+    private val blocklist = BlocklistImpl(
+        domains = sequenceOf("vneid-gov.com"),
+        phones = emptySequence(),
+        rules = rules,
+    )
+
+    @Test
+    fun expandsShortUrlAndScoresBlockedVerdict() = runTest {
+        val risk = NotifScanner.evaluateMessage(
+            text = "Xem tai bit.ly/3abc",
+            blocklist = blocklist,
+            expandShortUrl = {
+                UrlVerdict(
+                    finalUrl = "https://scam-short.top/login",
+                    domain = "scam-short.top",
+                    blocked = true,
+                    reason = "demo",
+                )
+            },
+        )
+        assertTrue(risk.score >= 100)
+        assertTrue("blocklisted" in risk.matched)
+        assertTrue("https://scam-short.top/login" in risk.urls)
+    }
+
+    @Test
+    fun ignoresChatMessageMentioningCallWithoutOngoingOrFullScreen() {
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = "msg",
+                title = "Minh",
+                text = "Mai có cuộc gọi họp nhé",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = null,
+                title = "Nguyễn Văn A",
+                text = "Cuộc gọi video đến",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+    }
+
+    @Test
+    fun ignoresMissedZaloCallsEvenWithCallCategory() {
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = "call",
+                title = "Minh",
+                text = "Cuộc gọi nhỡ",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = "call",
+                title = "Minh",
+                text = "Cuoc goi nho",
+                ongoing = true,
+                hasFullScreen = true,
+            ),
+        )
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = "call",
+                title = "Minh",
+                text = "Missed voice call",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+    }
+
+    @Test
+    fun detectsZaloIncomingCallByCategoryOrOngoingFlags() {
+        assertTrue(
+            NotifScanner.isZaloCall(
+                category = "call",
+                title = "Minh",
+                text = "Cuộc gọi thoại đến",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+        assertTrue(
+            NotifScanner.isZaloCall(
+                category = null,
+                title = "Nguyễn Văn A",
+                text = "Đang gọi video",
+                ongoing = true,
+                hasFullScreen = false,
+            ),
+        )
+        assertTrue(
+            NotifScanner.isZaloCall(
+                category = null,
+                title = "Nguyễn Văn A",
+                text = "Cuộc gọi video đến",
+                ongoing = false,
+                hasFullScreen = true,
+            ),
+        )
+    }
+
+    @Test
+    fun mapsAppNamesCorrectly() {
+        assertEquals("Zalo", NotifScanner.appDisplayName("com.zing.zalo"))
+        assertEquals("Messenger", NotifScanner.appDisplayName("com.facebook.orca"))
+        assertEquals("Tin nhắn", NotifScanner.appDisplayName("com.google.android.apps.messaging"))
+    }
+}

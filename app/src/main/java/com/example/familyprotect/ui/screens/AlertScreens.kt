@@ -552,6 +552,67 @@ fun LinkBlockedScreen(state: AppState) {
     }
 }
 
+internal data class ApkPermissionRow(
+    val reason: String,
+    val titleVi: String,
+    val titleEn: String,
+    val subVi: String,
+    val subEn: String,
+)
+
+private val APK_PERMISSION_ROWS = listOf(
+    ApkPermissionRow(
+        reason = "SMS",
+        titleVi = "Đọc tin nhắn SMS",
+        titleEn = "Read SMS messages",
+        subVi = "Có thể đọc mã OTP",
+        subEn = "Can read OTP codes",
+    ),
+    ApkPermissionRow(
+        reason = "hiển thị đè",
+        titleVi = "Hiển thị trên ứng dụng khác",
+        titleEn = "Display over other apps",
+        subVi = "Có thể che màn hình ngân hàng",
+        subEn = "Can cover banking screens",
+    ),
+    ApkPermissionRow(
+        reason = "trợ năng",
+        titleVi = "Trợ năng",
+        titleEn = "Accessibility",
+        subVi = "Có thể điều khiển điện thoại",
+        subEn = "Can control the phone",
+    ),
+    ApkPermissionRow(
+        reason = "quản trị thiết bị",
+        titleVi = "Quản trị thiết bị",
+        titleEn = "Device admin",
+        subVi = "Có thể khoá máy, khó gỡ cài đặt",
+        subEn = "Can lock the phone, hard to uninstall",
+    ),
+)
+
+private val APK_PERMISSION_ROWS_BY_REASON = APK_PERMISSION_ROWS.associateBy { it.reason }
+private val DEFAULT_APK_PERMISSION_ROWS = APK_PERMISSION_ROWS.take(3)
+
+internal fun selectApkPermissionRows(reasonsArg: String?): List<ApkPermissionRow> {
+    if (reasonsArg.isNullOrBlank()) return DEFAULT_APK_PERMISSION_ROWS
+    val matched = reasonsArg
+        .split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .mapNotNull { APK_PERMISSION_ROWS_BY_REASON[it] }
+    return matched.ifEmpty { DEFAULT_APK_PERMISSION_ROWS }
+}
+
+private fun apkPermissionIcon(reason: String): ImageVector = when (reason) {
+    "SMS" -> FpIcons.Message
+    "hiển thị đè" -> FpIcons.Layers
+    "trợ năng" -> FpIcons.Hand
+    "quản trị thiết bị" -> FpIcons.Lock
+    else -> FpIcons.Alert
+}
+
 @Composable
 fun ApkScreen(state: AppState) {
     val appName = state.args["name"]?.takeIf { it.isNotBlank() }
@@ -567,6 +628,9 @@ fun ApkScreen(state: AppState) {
         appName != null && pkg != null -> "$pkg · ${tr("Không phải CH Play", "Not Google Play")}"
         appName != null || pkg != null -> tr("Nguồn: cài từ ngoài CH Play", "Source: installed outside Google Play")
         else -> tr("Nguồn: tin nhắn Zalo, không phải CH Play", "Source: a Zalo message, not Google Play")
+    }
+    val permRows = remember(state.args["reasons"]) {
+        selectApkPermissionRows(state.args["reasons"])
     }
     val removed = tr("Đã gỡ ứng dụng và thông báo cho $childName", "App removed and $childName notified")
     Column(Modifier.fillMaxSize().background(Fp.Bg)) {
@@ -585,9 +649,14 @@ fun ApkScreen(state: AppState) {
             }
             SectionHeader(tr("Quyền ứng dụng yêu cầu", "Permissions requested"))
             FpCard(padding = 0.dp) {
-                ListRow(tr("Đọc tin nhắn SMS", "Read SMS messages"), tr("Có thể đọc mã OTP", "Can read OTP codes"), FpIcons.Message)
-                ListRow(tr("Hiển thị trên ứng dụng khác", "Display over other apps"), tr("Có thể che màn hình ngân hàng", "Can cover banking screens"), FpIcons.Layers)
-                ListRow(tr("Trợ năng", "Accessibility"), tr("Có thể điều khiển điện thoại", "Can control the phone"), FpIcons.Hand, divider = false)
+                permRows.forEachIndexed { index, row ->
+                    ListRow(
+                        title = tr(row.titleVi, row.titleEn),
+                        sub = tr(row.subVi, row.subEn),
+                        icon = apkPermissionIcon(row.reason),
+                        divider = index < permRows.lastIndex,
+                    )
+                }
             }
             Note(tr("Đã gửi cảnh báo cho $childName. Không mở ứng dụng này trước khi gỡ cài đặt.", "$childName has been alerted. Do not open this app before removing it."))
         }
