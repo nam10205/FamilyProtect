@@ -106,6 +106,29 @@ class LegacyCallControllerTest {
         assertEquals(listOf("0911222333"), opened)
     }
 
+    @Test
+    fun burstDoesNotReportSos() {
+        val telecom = FakeTelecom(endResult = true)
+        val events = mutableListOf<Event>()
+        val sequenced = mutableListOf<List<FamilyContact>>()
+        val opened = mutableListOf<String?>()
+        val controller = LegacyCallController(
+            telecom = telecom,
+            sequencer = { sequenced += it },
+            report = { events += it },
+            openDontPay = { opened += it },
+            currentCall = { null },
+            now = { now },
+        )
+
+        controller.callFamily(LegacyCallController.BURST_REASON, "0911222333")
+
+        assertTrue(events.isEmpty())
+        assertTrue(FamilyStore.isTempBlocked("0911222333"))
+        assertEquals(listOf(listOf(lan, minh)), sequenced)
+        assertEquals(listOf("0911222333"), opened)
+    }
+
     private class FakeTelecom(private val endResult: Boolean) : Telecom {
         val placed = mutableListOf<String>()
         var endCalls = 0

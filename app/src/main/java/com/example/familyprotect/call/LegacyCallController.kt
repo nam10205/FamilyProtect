@@ -101,6 +101,24 @@ class LegacyCallController(
             FamilyStore.blockFor24h(phone)
         }
 
+        if (reason != BURST_REASON) {
+            reportSos(reason, phone, call, endFailed)
+        }
+
+        val contacts = FamilyStore.contacts.value
+        if (contacts.isNotEmpty()) {
+            sequencer(contacts)
+        }
+
+        openDontPay(phone)
+    }
+
+    private fun reportSos(
+        reason: String,
+        phone: String?,
+        call: CallState?,
+        endFailed: Boolean,
+    ) {
         val durationSec = if (call != null && call.startedAt > 0L) {
             ((now() - call.startedAt).coerceAtLeast(0L)) / 1000L
         } else {
@@ -130,12 +148,9 @@ class LegacyCallController(
                 phone = phone,
             ),
         )
+    }
 
-        val contacts = FamilyStore.contacts.value
-        if (contacts.isNotEmpty()) {
-            sequencer(contacts)
-        }
-
-        openDontPay(phone)
+    companion object {
+        const val BURST_REASON = "Gọi dồn dập"
     }
 }

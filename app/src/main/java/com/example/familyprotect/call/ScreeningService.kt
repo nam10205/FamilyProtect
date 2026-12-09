@@ -38,6 +38,7 @@ class ScreeningService : CallScreeningService() {
         if (decision == Decision.OVERLAY &&
             CallModule.burstRule.onIncoming(phone, System.currentTimeMillis())
         ) {
+            respondToCall(callDetails, rejectResponse())
             EventBus.report(
                 event(
                     type = EventType.CALL_BURST,
@@ -46,28 +47,13 @@ class ScreeningService : CallScreeningService() {
                     phone = phone,
                 ),
             )
-            Services.call.callFamily("Gọi dồn dập", phone)
-            respondToCall(
-                callDetails,
-                CallResponse.Builder()
-                    .setDisallowCall(true)
-                    .setRejectCall(true)
-                    .setSkipNotification(false)
-                    .build(),
-            )
+            Services.call.callFamily(LegacyCallController.BURST_REASON, phone)
             return
         }
 
         when (decision) {
             Decision.REJECT -> {
-                respondToCall(
-                    callDetails,
-                    CallResponse.Builder()
-                        .setDisallowCall(true)
-                        .setRejectCall(true)
-                        .setSkipNotification(false)
-                        .build(),
-                )
+                respondToCall(callDetails, rejectResponse())
                 EventBus.report(
                     event(
                         type = EventType.CALL_BLOCKED,
@@ -86,4 +72,11 @@ class ScreeningService : CallScreeningService() {
             Decision.ALLOW -> respondToCall(callDetails, CallResponse.Builder().build())
         }
     }
+
+    private fun rejectResponse(): CallResponse =
+        CallResponse.Builder()
+            .setDisallowCall(true)
+            .setRejectCall(true)
+            .setSkipNotification(false)
+            .build()
 }
