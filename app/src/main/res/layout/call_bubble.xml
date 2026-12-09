@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:padding="4dp">
+
+    <TextView
+        android:id="@+id/bubbleSosButton"
+        android:layout_width="132dp"
+        android:layout_height="132dp"
+        android:background="@drawable/call_bubble_bg"
+        android:clickable="true"
+        android:elevation="12dp"
+        android:focusable="false"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:minHeight="72dp"
+        android:padding="10dp"
+        android:text="TẮT &amp;\nGỌI CON"
+        android:textColor="#FFFFFF"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+</FrameLayout>
