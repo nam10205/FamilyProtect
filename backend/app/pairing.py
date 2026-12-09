@@ -15,6 +15,10 @@ def register_code(
     """Register or overwrite the 6-digit pairing code and timestamp for a parent device."""
     ts = int(time.time()) if now is None else int(now)
     conn.execute(
+        "UPDATE devices SET pair_code = NULL, pair_code_at = NULL WHERE pair_code = ? AND id != ?",
+        (code, device_id),
+    )
+    conn.execute(
         """
         INSERT INTO devices (id, pair_code, pair_code_at) VALUES (?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET pair_code = excluded.pair_code, pair_code_at = excluded.pair_code_at

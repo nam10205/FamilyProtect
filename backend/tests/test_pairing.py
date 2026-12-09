@@ -71,3 +71,14 @@ def test_db_init_migrates_pair_code_at(tmp_path):
         assert link_chat(legacy_conn, "998877", 1, "Child") == "old-dev"
     finally:
         legacy_conn.close()
+
+
+def test_duplicate_code_transfers_to_latest_device(conn):
+    register_code(conn, "dev-first", "777888")
+    register_code(conn, "dev-second", "777888")
+    row = conn.execute(
+        "SELECT pair_code, pair_code_at FROM devices WHERE id = ?",
+        ("dev-first",),
+    ).fetchone()
+    assert row["pair_code"] is None and row["pair_code_at"] is None
+    assert link_chat(conn, "777888", 42, "Lan") == "dev-second"
