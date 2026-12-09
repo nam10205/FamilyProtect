@@ -2,7 +2,7 @@ import httpx
 
 from app.blocklist import add_domains
 from app.main import create_app
-from app.urlcheck import check_url
+from app.urlcheck import check_url, expand_url
 from fastapi.testclient import TestClient
 
 
@@ -72,3 +72,35 @@ def test_check_url_endpoint(tmp_path):
             "blocked": True,
             "reason": "blocklist",
         }
+
+
+async def test_ssrf_skips_direct_internal_urls(conn):
+    calls: list[str] = []
+
+    def handler(req):
+        calls.append(str(req.url))
+        return httpx.Response(200)
+
+    c = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    for url in ("http://127.0.0.1/x", "http://169.254.169.254/", "http://localhost:8000/"):
+        final = await expand_url(url, c)
+        assert final == url
+        v = await check_url(conn, url, c)
+        assert v.finalUrl == url and v.blocked is False
+    assert calls == []
+
+
+async def test_ssrf_stops_before_redirect_to_private_ip(conn):
+    calls: list[str] = []
+
+    def handler(req):
+        calls.append(str(req.url))
+        if str(req.url) == "https://bit.ly/internal":
+            return httpx.Response(302, headers={"location": "http://10.0.0.1/"})
+        return httpx.Response(200)
+
+    c = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    v = await check_url(conn, "https://bit.ly/internal", c)
+    assert v.finalUrl == "http://10.0.0.1/"
+    assert v.blocked is False
+    assert calls == ["https://bit.ly/internal"]

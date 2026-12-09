@@ -1,3 +1,4 @@
+import ipaddress
 import logging
 import sqlite3
 from urllib.parse import urljoin, urlparse
@@ -20,14 +21,30 @@ async def _fetch_redirect(client: httpx.AsyncClient, url: str) -> tuple[int, str
     return resp.status_code, resp.headers.get("location")
 
 
+def _is_internal_host(url: str) -> bool:
+    """Return True if URL targets localhost or a loopback/private/link-local/reserved IP literal."""
+    host = (urlparse(url).hostname or "").rstrip(".").lower()
+    if not host:
+        return False
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_reserved or ip.is_unspecified
+
+
 async def expand_url(url: str, client: httpx.AsyncClient, max_hops: int = 5) -> str:
-    """Follow up to max_hops HTTP redirects using HEAD (fallback GET stream), stopping on loops or errors."""
+    """Follow up to max_hops HTTP redirects using HEAD (fallback GET stream), stopping on internal hosts, loops, or errors."""
     current = url.strip()
     if "://" not in current:
         current = f"http://{current}"
 
     seen = {current}
     for _ in range(max_hops):
+        if _is_internal_host(current):
+            break
         try:
             status, location = await _fetch_redirect(client, current)
         except Exception as exc:
