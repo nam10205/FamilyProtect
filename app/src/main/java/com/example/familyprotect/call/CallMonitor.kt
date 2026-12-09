@@ -52,6 +52,10 @@ object CallMonitor {
 
     private val stateLock = Any()
     private val registered = AtomicBoolean(false)
+
+    // TelephonyManager keeps only a weak reference to the callback or listener. Without a strong
+    // reference here it gets garbage collected and call state updates silently stop arriving.
+    private var callStateCallback: Any? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var comboJob: Job? = null
     private val comboRule = ComboRule { FamilyStore.comboMinSeconds }
@@ -96,6 +100,7 @@ object CallMonitor {
                         handleCallState(context, state)
                     }
                 }
+                callStateCallback = callback
                 tm.registerTelephonyCallback(context.mainExecutor, callback)
             } catch (e: SecurityException) {
                 Log.w(TAG, "Failed to register TelephonyCallback", e)
@@ -112,6 +117,7 @@ object CallMonitor {
                         }
                     }
                     @Suppress("DEPRECATION")
+                    callStateCallback = listener
                     tm.listen(listener, PhoneStateListener.LISTEN_CALL_STATE)
                 } catch (e: SecurityException) {
                     Log.w(TAG, "Failed to register PhoneStateListener", e)
