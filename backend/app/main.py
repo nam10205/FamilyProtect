@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 
-from app import config, db, pairing, urlcheck
-from app.models import CheckUrlReq, Event, PairReq, PairStatus, UrlVerdict
+from app import blocklist, config, db, pairing, urlcheck
+from app.models import BlocklistDelta, CheckUrlReq, Event, PairReq, PairStatus, UrlVerdict
 from app.notifier import Notifier, TelegramNotifier, notify_device
 
 
@@ -24,6 +24,7 @@ def create_app(
     """Create the FastAPI application with initialized SQLite storage."""
     conn = db.connect(db_path)
     db.init(conn)
+    blocklist.load_seed_if_empty(conn)
     owns_http_client = http_client is None
     client = http_client or httpx.AsyncClient(timeout=5, follow_redirects=False)
 
@@ -82,6 +83,10 @@ def create_app(
     @app.post("/check-url", response_model=UrlVerdict)
     async def post_check_url(req: CheckUrlReq, _dev: str = Depends(get_device_id)) -> UrlVerdict:
         return await urlcheck.check_url(conn, req.url, client)
+
+    @app.get("/blocklist", response_model=BlocklistDelta)
+    def get_blocklist(since: int = 0, _dev: str = Depends(get_device_id)) -> BlocklistDelta:
+        return blocklist.delta(conn, since)
 
     @app.post("/heartbeat")
     def heartbeat(_dev: str = Depends(get_device_id)) -> dict[str, bool]:
