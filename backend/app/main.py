@@ -3,7 +3,8 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 
-from app import config, db
+from app import config, db, pairing
+from app.models import PairReq, PairStatus
 
 
 def get_device_id(x_device_id: str | None = Header(None)) -> str:
@@ -36,6 +37,15 @@ def create_app(
     @app.get("/health")
     def health() -> dict[str, bool]:
         return {"ok": True}
+
+    @app.post("/pair")
+    def post_pair(req: PairReq, dev: str = Depends(get_device_id)) -> dict[str, bool]:
+        pairing.register_code(conn, dev, req.code)
+        return {"ok": True}
+
+    @app.get("/pair/status", response_model=PairStatus)
+    def get_pair_status(dev: str = Depends(get_device_id)) -> PairStatus:
+        return pairing.pair_status(conn, dev)
 
     @app.post("/heartbeat")
     def heartbeat(_dev: str = Depends(get_device_id)) -> dict[str, bool]:
