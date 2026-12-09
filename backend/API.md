@@ -8,7 +8,7 @@ Mọi request từ app Android phải gửi kèm header `X-Device-Id` (trừ `GE
 | Method, path | Body | Trả về |
 |---|---|---|
 | `GET /health` | | `{"ok": true}` |
-| `POST /pair` | `{"code":"123456"}` | `{"ok":true}`. Mã chờ con nhắn `/start 123456` cho bot. App hỏi lại `GET /pair/status` |
+| `POST /pair` | `{"code":"123456"}` | `{"ok":true}`. Mã chờ con nhắn `/start 123456` cho bot (hết hạn sau 30 phút). App hỏi lại `GET /pair/status` |
 | `GET /pair/status` | | `{"paired":true,"childName":"Lan"}` |
 | `POST /events` | `Event` (xem bên dưới) | `{"ok":true}`. Gửi tin Telegram cho mọi `chat_id` đã ghép với máy |
 | `POST /check-url` | `{"url":"https://bit.ly/x"}` | `{"finalUrl":"...","domain":"...","blocked":false,"reason":null}` |

@@ -57,7 +57,7 @@ curl -s -X POST http://localhost:8000/pair \
   -H 'X-Device-Id: dev-demo' -H 'Content-Type: application/json' \
   -d '{"code":"111222"}'
 
-# Trên Telegram nhắn bot: /start 111222
+# Trên Telegram nhắn bot: /start 111222 (mã có hiệu lực 30 phút)
 curl -s http://localhost:8000/pair/status -H 'X-Device-Id: dev-demo'
 
 curl -s -X POST http://localhost:8000/events \

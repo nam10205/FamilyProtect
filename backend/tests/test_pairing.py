@@ -1,5 +1,8 @@
+import time
+
+from app import db
 from app.bot import handle_start
-from app.pairing import link_chat, register_code
+from app.pairing import PAIR_CODE_TTL_SEC, link_chat, register_code
 
 
 def test_pair_flow(client, conn):
@@ -30,3 +33,41 @@ def test_re_register_code_overwrites_and_allows_multiple_chats(conn):
     assert link_chat(conn, "111111", 10, "A") is None
     assert link_chat(conn, "222222", 10, "A") == "dev-3"
     assert link_chat(conn, "222222", 20, "B") == "dev-3"
+
+
+def test_pair_code_expires_after_30_minutes(conn):
+    assert PAIR_CODE_TTL_SEC == 1800
+    register_code(conn, "dev-ttl", "334455", now=1_000_000)
+    assert link_chat(conn, "334455", 10, "Lan", now=1_000_000 + PAIR_CODE_TTL_SEC) == "dev-ttl"
+    assert link_chat(conn, "334455", 20, "Minh", now=1_000_000 + PAIR_CODE_TTL_SEC) == "dev-ttl"
+    assert link_chat(conn, "334455", 30, "An", now=1_000_000 + PAIR_CODE_TTL_SEC + 1) is None
+
+
+async def test_start_rejects_expired_code(conn):
+    register_code(conn, "dev-exp", "445566", now=int(time.time()) - PAIR_CODE_TTL_SEC - 1)
+    assert "Mã không đúng" in await handle_start(conn, 99, "Guest", ["445566"])
+
+
+def test_db_init_migrates_pair_code_at(tmp_path):
+    legacy_conn = db.connect(str(tmp_path / "legacy.db"))
+    try:
+        legacy_conn.executescript(
+            """
+            CREATE TABLE devices (
+                id TEXT PRIMARY KEY,
+                pair_code TEXT,
+                last_seen INTEGER,
+                lost_notified INTEGER DEFAULT 0
+            );
+            INSERT INTO devices (id, pair_code) VALUES ('old-dev', '998877');
+            """
+        )
+        legacy_conn.commit()
+        db.init(legacy_conn)
+        cols = {row[1] for row in legacy_conn.execute("PRAGMA table_info(devices)").fetchall()}
+        assert "pair_code_at" in cols
+        assert link_chat(legacy_conn, "998877", 1, "Child") is None
+        register_code(legacy_conn, "old-dev", "998877")
+        assert link_chat(legacy_conn, "998877", 1, "Child") == "old-dev"
+    finally:
+        legacy_conn.close()

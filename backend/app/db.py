@@ -15,6 +15,7 @@ def init(conn: sqlite3.Connection) -> None:
         CREATE TABLE IF NOT EXISTS devices (
             id TEXT PRIMARY KEY,
             pair_code TEXT,
+            pair_code_at INTEGER,
             last_seen INTEGER,
             lost_notified INTEGER DEFAULT 0
         );
@@ -43,4 +44,7 @@ def init(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(devices)").fetchall()}
+    if "pair_code_at" not in cols:
+        conn.execute("ALTER TABLE devices ADD COLUMN pair_code_at INTEGER")
     conn.commit()

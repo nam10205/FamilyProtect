@@ -1,24 +1,46 @@
 import sqlite3
+import time
 
 from app.models import PairStatus
 
+PAIR_CODE_TTL_SEC = 1800
 
-def register_code(conn: sqlite3.Connection, device_id: str, code: str) -> None:
-    """Register or overwrite the 6-digit pairing code for a parent device."""
+
+def register_code(
+    conn: sqlite3.Connection,
+    device_id: str,
+    code: str,
+    now: int | None = None,
+) -> None:
+    """Register or overwrite the 6-digit pairing code and timestamp for a parent device."""
+    ts = int(time.time()) if now is None else int(now)
     conn.execute(
         """
-        INSERT INTO devices (id, pair_code) VALUES (?, ?)
-        ON CONFLICT(id) DO UPDATE SET pair_code = excluded.pair_code
+        INSERT INTO devices (id, pair_code, pair_code_at) VALUES (?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET pair_code = excluded.pair_code, pair_code_at = excluded.pair_code_at
         """,
-        (device_id, code),
+        (device_id, code, ts),
     )
     conn.commit()
 
 
-def link_chat(conn: sqlite3.Connection, code: str, chat_id: int, child_name: str) -> str | None:
-    """Link a Telegram chat to the device matching the 6-digit code."""
-    row = conn.execute("SELECT id FROM devices WHERE pair_code = ?", (code,)).fetchone()
+def link_chat(
+    conn: sqlite3.Connection,
+    code: str,
+    chat_id: int,
+    child_name: str,
+    now: int | None = None,
+) -> str | None:
+    """Link a Telegram chat to the device matching an unexpired 6-digit code."""
+    ts = int(time.time()) if now is None else int(now)
+    row = conn.execute(
+        "SELECT id, pair_code_at FROM devices WHERE pair_code = ?",
+        (code,),
+    ).fetchone()
     if row is None:
+        return None
+    pair_code_at = row["pair_code_at"]
+    if pair_code_at is None or ts - pair_code_at > PAIR_CODE_TTL_SEC:
         return None
     device_id: str = row["id"]
     conn.execute(
