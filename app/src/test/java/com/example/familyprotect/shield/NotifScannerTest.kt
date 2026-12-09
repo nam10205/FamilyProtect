@@ -36,10 +36,87 @@ class NotifScannerTest {
     }
 
     @Test
-    fun detectsZaloIncomingCall() {
-        assertTrue(NotifScanner.isZaloCall("call", "Minh", ""))
-        assertTrue(NotifScanner.isZaloCall(null, "Nguyễn Văn A", "Cuộc gọi video đến"))
-        assertFalse(NotifScanner.isZaloCall("msg", "Minh", "Chiều nay về nhé"))
+    fun ignoresChatMessageMentioningCallWithoutOngoingOrFullScreen() {
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = "msg",
+                title = "Minh",
+                text = "Mai có cuộc gọi họp nhé",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = null,
+                title = "Nguyễn Văn A",
+                text = "Cuộc gọi video đến",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+    }
+
+    @Test
+    fun ignoresMissedZaloCallsEvenWithCallCategory() {
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = "call",
+                title = "Minh",
+                text = "Cuộc gọi nhỡ",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = "call",
+                title = "Minh",
+                text = "Cuoc goi nho",
+                ongoing = true,
+                hasFullScreen = true,
+            ),
+        )
+        assertFalse(
+            NotifScanner.isZaloCall(
+                category = "call",
+                title = "Minh",
+                text = "Missed voice call",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+    }
+
+    @Test
+    fun detectsZaloIncomingCallByCategoryOrOngoingFlags() {
+        assertTrue(
+            NotifScanner.isZaloCall(
+                category = "call",
+                title = "Minh",
+                text = "Cuộc gọi thoại đến",
+                ongoing = false,
+                hasFullScreen = false,
+            ),
+        )
+        assertTrue(
+            NotifScanner.isZaloCall(
+                category = null,
+                title = "Nguyễn Văn A",
+                text = "Đang gọi video",
+                ongoing = true,
+                hasFullScreen = false,
+            ),
+        )
+        assertTrue(
+            NotifScanner.isZaloCall(
+                category = null,
+                title = "Nguyễn Văn A",
+                text = "Cuộc gọi video đến",
+                ongoing = false,
+                hasFullScreen = true,
+            ),
+        )
     }
 
     @Test

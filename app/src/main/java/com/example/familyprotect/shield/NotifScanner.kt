@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
  */
 class NotifScanner : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val zaloCallDeduper = Deduper(windowMs = ZALO_CALL_DEDUP_MS)
     private val seenLock = Any()
     private val seenByKey = object : LinkedHashMap<String, String>(128, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
@@ -51,10 +52,15 @@ class NotifScanner : NotificationListenerService() {
         val extras = notification.extras ?: Bundle.EMPTY
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim()
         val text = extractNotificationText(extras)
+        val key = record.key ?: "$pkg:${record.id}"
+        val ongoing = (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0
+        val hasFullScreen = notification.fullScreenIntent != null
 
-        if (pkg == PKG_ZALO && isZaloCall(notification.category, title, text)) {
-            val caller = title.ifBlank { "Người lạ" }
-            Screens.open(this, Screen.Zalo, mapOf("caller" to caller))
+        if (pkg == PKG_ZALO && isZaloCall(notification.category, title, text, ongoing, hasFullScreen)) {
+            if (zaloCallDeduper.shouldReport(key)) {
+                val caller = title.ifBlank { "Người lạ" }
+                Screens.open(this, Screen.Zalo, mapOf("caller" to caller))
+            }
             return
         }
 
@@ -64,7 +70,6 @@ class NotifScanner : NotificationListenerService() {
             .joinToString("\n")
         if (combined.isBlank()) return
 
-        val key = record.key ?: "$pkg:${record.id}"
         if (!markIfNew(key, combined)) return
 
         scope.launch {
@@ -148,6 +153,7 @@ class NotifScanner : NotificationListenerService() {
         private const val TAG = "FpShield"
         private const val PKG_ZALO = "com.zing.zalo"
         private const val MAX_SEEN_CACHE = 200
+        private const val ZALO_CALL_DEDUP_MS = 60_000L
         private const val SCAM_THRESHOLD = 60
         private const val ALERT_CHANNEL_ID = "shield_alerts"
         private const val ALERT_NOTIF_BASE = 3000
@@ -179,9 +185,19 @@ class NotifScanner : NotificationListenerService() {
             "goi video",
         )
 
-        internal fun isZaloCall(category: String?, title: String, text: String): Boolean {
-            if (category == Notification.CATEGORY_CALL) return true
+        private val ZALO_MISSED_REGEX = Regex("""(?<!\p{L})(nhỡ|nho|missed)(?!\p{L})""")
+
+        internal fun isZaloCall(
+            category: String?,
+            title: String,
+            text: String,
+            ongoing: Boolean = false,
+            hasFullScreen: Boolean = false,
+        ): Boolean {
             val combined = "$title $text".lowercase()
+            if (ZALO_MISSED_REGEX.containsMatchIn(combined)) return false
+            if (category == Notification.CATEGORY_CALL) return true
+            if (!ongoing && !hasFullScreen) return false
             return ZALO_CALL_MARKERS.any { it in combined }
         }
 
