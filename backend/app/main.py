@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 
-from app import config, db, pairing
-from app.models import Event, PairReq, PairStatus
+from app import config, db, pairing, urlcheck
+from app.models import CheckUrlReq, Event, PairReq, PairStatus, UrlVerdict
 from app.notifier import Notifier, TelegramNotifier, notify_device
 
 
@@ -18,16 +19,21 @@ def create_app(
     db_path: str,
     notifier: Notifier | None = None,
     start_background: bool = True,
+    http_client: httpx.AsyncClient | None = None,
 ) -> FastAPI:
     """Create the FastAPI application with initialized SQLite storage."""
     conn = db.connect(db_path)
     db.init(conn)
+    owns_http_client = http_client is None
+    client = http_client or httpx.AsyncClient(timeout=5, follow_redirects=False)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         try:
             yield
         finally:
+            if owns_http_client:
+                await client.aclose()
             conn.close()
 
     app = FastAPI(title="FamilyProtect Backend", lifespan=lifespan)
@@ -72,6 +78,10 @@ def create_app(
         if cur.rowcount == 1:
             await notify_device(conn, notifier, dev, event)
         return {"ok": True}
+
+    @app.post("/check-url", response_model=UrlVerdict)
+    async def post_check_url(req: CheckUrlReq, _dev: str = Depends(get_device_id)) -> UrlVerdict:
+        return await urlcheck.check_url(conn, req.url, client)
 
     @app.post("/heartbeat")
     def heartbeat(_dev: str = Depends(get_device_id)) -> dict[str, bool]:
