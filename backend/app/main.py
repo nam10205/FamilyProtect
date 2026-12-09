@@ -14,7 +14,7 @@ from app.notifier import Notifier, TelegramNotifier, notify_device
 logger = logging.getLogger(__name__)
 
 
-def get_device_id(x_device_id: str | None = Header(None)) -> str:
+async def get_device_id(x_device_id: str | None = Header(None)) -> str:
     """Require non-empty X-Device-Id header on device endpoints."""
     if not x_device_id or not x_device_id.strip():
         raise HTTPException(status_code=400, detail="Missing X-Device-Id header")
@@ -73,16 +73,16 @@ def create_app(
     app.state.notifier = notifier
 
     @app.get("/health")
-    def health() -> dict[str, bool]:
+    async def health() -> dict[str, bool]:
         return {"ok": True}
 
     @app.post("/pair")
-    def post_pair(req: PairReq, dev: str = Depends(get_device_id)) -> dict[str, bool]:
+    async def post_pair(req: PairReq, dev: str = Depends(get_device_id)) -> dict[str, bool]:
         pairing.register_code(conn, dev, req.code)
         return {"ok": True}
 
     @app.get("/pair/status", response_model=PairStatus)
-    def get_pair_status(dev: str = Depends(get_device_id)) -> PairStatus:
+    async def get_pair_status(dev: str = Depends(get_device_id)) -> PairStatus:
         return pairing.pair_status(conn, dev)
 
     @app.post("/events")
@@ -116,16 +116,16 @@ def create_app(
         return await urlcheck.check_url(conn, req.url, client)
 
     @app.get("/blocklist", response_model=BlocklistDelta)
-    def get_blocklist(since: int = 0, _dev: str = Depends(get_device_id)) -> BlocklistDelta:
+    async def get_blocklist(since: int = 0, _dev: str = Depends(get_device_id)) -> BlocklistDelta:
         return blocklist.delta(conn, since)
 
     @app.post("/heartbeat")
-    def post_heartbeat(dev: str = Depends(get_device_id)) -> dict[str, bool]:
+    async def post_heartbeat(dev: str = Depends(get_device_id)) -> dict[str, bool]:
         heartbeat.touch(conn, dev, int(time.time()))
         return {"ok": True}
 
     @app.get("/report/weekly", response_model=WeeklyReport)
-    def get_weekly_report(dev: str = Depends(get_device_id)) -> WeeklyReport:
+    async def get_weekly_report(dev: str = Depends(get_device_id)) -> WeeklyReport:
         return report.weekly(conn, dev, int(time.time()))
 
     return app

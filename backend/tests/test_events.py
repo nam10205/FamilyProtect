@@ -1,3 +1,10 @@
+import asyncio
+import inspect
+
+import httpx
+from fastapi.routing import APIRoute
+
+from app.main import create_app
 from app.models import Event
 from app.notifier import format_event
 from app.pairing import link_chat, register_code
@@ -58,3 +65,30 @@ def test_event_sent_to_multiple_linked_chats(client, conn, notifier):
     r = client.post("/events", json=EV, headers={"X-Device-Id": "dev-1"})
     assert r.status_code == 200
     assert [c for c, _ in notifier.sent] == [101, 102]
+
+
+def test_all_routes_are_async(tmp_path):
+    app = create_app(str(tmp_path / "routes.db"), start_background=False)
+    try:
+        api_routes = [r for r in app.routes if isinstance(r, APIRoute)]
+        sync_routes = [r.path for r in api_routes if not inspect.iscoroutinefunction(r.endpoint)]
+        assert sync_routes == []
+    finally:
+        app.state.conn.close()
+
+
+async def test_concurrent_events_and_heartbeat(tmp_path):
+    app = create_app(str(tmp_path / "concurrent.db"), start_background=False)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as ac:
+            reqs = []
+            for i in range(50):
+                ev = {**EV, "id": f"ev-{i}"}
+                reqs.append(ac.post("/events", json=ev, headers={"X-Device-Id": f"dev-{i}"}))
+                reqs.append(ac.post("/heartbeat", json={}, headers={"X-Device-Id": f"dev-{i}"}))
+            responses = await asyncio.gather(*reqs)
+        assert all(r.status_code == 200 for r in responses)
+        count = app.state.conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+        assert count == 50
