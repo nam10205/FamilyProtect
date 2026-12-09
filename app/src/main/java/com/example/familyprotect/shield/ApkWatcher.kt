@@ -75,15 +75,26 @@ class ApkWatcher : BroadcastReceiver() {
                 pkg = pkg,
             ),
         )
+        val reasonsArg = reasons.joinToString(",")
         runCatching {
-            Screens.open(context, Screen.Apk, mapOf("pkg" to pkg, "name" to label))
+            Screens.open(
+                context,
+                Screen.Apk,
+                mapOf("pkg" to pkg, "name" to label, "reasons" to reasonsArg),
+            )
         }.onFailure {
             Log.w(TAG, "Failed to open Apk warning screen directly: ${it.message}")
         }
-        postApkWarningNotification(context, pkg, label, reasons.joinToString())
+        postApkWarningNotification(context, pkg, label, reasons.joinToString(), reasonsArg)
     }
 
-    private fun postApkWarningNotification(ctx: Context, pkg: String, label: String, reasonsText: String) {
+    private fun postApkWarningNotification(
+        ctx: Context,
+        pkg: String,
+        label: String,
+        reasonsText: String,
+        reasonsArg: String,
+    ) {
         val manager = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             manager.getNotificationChannel(ALERT_CHANNEL_ID) == null
@@ -99,6 +110,7 @@ class ApkWatcher : BroadcastReceiver() {
         val args = Bundle().apply {
             putString("pkg", pkg)
             putString("name", label)
+            putString("reasons", reasonsArg)
         }
         val openIntent = Intent(ctx, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
