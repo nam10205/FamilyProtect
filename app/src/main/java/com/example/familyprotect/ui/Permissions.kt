@@ -20,6 +20,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.example.familyprotect.call.CallMonitor
 import com.example.familyprotect.shield.DnsVpnService
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -87,7 +88,10 @@ fun Perm.request(activity: ComponentActivity) {
 fun Perm.request(activity: ComponentActivity, onComplete: () -> Unit) {
     when (this) {
         Perm.CALL_SCREENING -> requestCallScreeningRole(activity, onComplete)
-        Perm.PHONE -> requestRuntimePermissions(activity, phonePermissions(), onComplete)
+        Perm.PHONE -> requestRuntimePermissions(activity, phonePermissions()) {
+            CallMonitor.start(activity)
+            onComplete()
+        }
         Perm.CALL_PHONE -> requestRuntimePermissions(activity, arrayOf(Manifest.permission.CALL_PHONE), onComplete)
         Perm.CONTACTS -> requestRuntimePermissions(activity, arrayOf(Manifest.permission.READ_CONTACTS), onComplete)
         Perm.NOTIFICATIONS -> {
