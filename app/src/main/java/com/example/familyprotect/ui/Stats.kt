@@ -30,6 +30,8 @@ fun statsOf(events: List<Event>, since: Long): Stats {
             EventType.MSG_SCAM -> messagesFlagged++
             EventType.A11Y_ENABLED,
             EventType.HEARTBEAT_LOST,
+            EventType.MONEY_LOST,
+            EventType.PROTECTION_OFF,
             EventType.TEST,
             -> Unit
         }
@@ -97,3 +99,5 @@ fun dayIndexInWeek(
 }
 
 fun dayStartFor(time: Long, tz: TimeZone = TimeZone.getDefault()): Long = startOfToday(time, tz)
+
+fun shouldShowWeekChart(dayCounts: List<Int>): Boolean = dayCounts.count { it > 0 } >= 2

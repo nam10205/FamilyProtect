@@ -67,6 +67,43 @@ def test_event_sent_to_multiple_linked_chats(client, conn, notifier):
     assert [c for c, _ in notifier.sent] == [101, 102]
 
 
+def test_money_lost_event_sends_urgent_telegram_line(client, conn, notifier):
+    register_code(conn, "dev-1", "123456")
+    link_chat(conn, "123456", 999, "Lan")
+    ev = {
+        **EV,
+        "id": "e-money-lost",
+        "type": "MONEY_LOST",
+        "severity": "DANGER",
+        "title": "Bố/mẹ báo đã lỡ chuyển tiền",
+        "phone": None,
+    }
+    r = client.post("/events", json=ev, headers={"X-Device-Id": "dev-1"})
+    assert r.status_code == 200 and r.json() == {"ok": True}
+    chat, text = notifier.sent[0]
+    assert chat == 999
+    assert "⚠️ Bố/mẹ báo đã lỡ chuyển tiền. Hãy gọi ngay." in text
+
+
+def test_protection_off_event_sends_check_in_advice_line(client, conn, notifier):
+    register_code(conn, "dev-1", "123456")
+    link_chat(conn, "123456", 999, "Lan")
+    ev = {
+        **EV,
+        "id": "e-protection-off",
+        "type": "PROTECTION_OFF",
+        "severity": "WARN",
+        "title": "Bố/mẹ đã tắt: Lọc cuộc gọi lạ",
+        "phone": None,
+    }
+    r = client.post("/events", json=ev, headers={"X-Device-Id": "dev-1"})
+    assert r.status_code == 200 and r.json() == {"ok": True}
+    chat, text = notifier.sent[0]
+    assert chat == 999
+    assert text.startswith("🟠 Bố/mẹ đã tắt: Lọc cuộc gọi lạ")
+    assert "👉 Gọi hỏi bố/mẹ xem có ai bảo tắt bảo vệ không." in text
+
+
 def test_all_routes_are_async(tmp_path):
     app = create_app(str(tmp_path / "routes.db"), start_background=False)
     try:

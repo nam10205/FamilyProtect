@@ -32,7 +32,7 @@ Mọi request từ app Android phải gửi kèm header `X-Device-Id` (trừ `GE
 }
 ```
 
-- `type`: `CALL_BLOCKED | CALL_SOS | CALL_BURST | COMBO_RISK | LINK_BLOCKED | MSG_SCAM | APK_RISK | A11Y_ENABLED | HEARTBEAT_LOST | TEST`
+- `type`: `CALL_BLOCKED | CALL_SOS | CALL_BURST | COMBO_RISK | LINK_BLOCKED | MSG_SCAM | APK_RISK | A11Y_ENABLED | HEARTBEAT_LOST | MONEY_LOST | PROTECTION_OFF | TEST`
 - `severity`: `INFO | WARN | DANGER`
 - `time`: epoch milliseconds (UTC).
 

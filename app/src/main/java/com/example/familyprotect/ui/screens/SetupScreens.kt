@@ -262,7 +262,7 @@ fun PairScreen(state: AppState) {
     }
 
     Column(Modifier.fillMaxSize().background(Fp.Bg)) {
-        AppBar(tr("Kết nối với con", "Connect with family"), onBack = { state.back() })
+        AppBar(tr("Kết nối với con", "Connect with family"), onBack = if (connected) null else ({ state.back() }))
 
         if (connected) {
             Column(

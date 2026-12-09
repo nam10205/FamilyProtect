@@ -64,4 +64,45 @@ class FamilyStoreTest {
         FamilyStore.paired = false
         assertFalse(FamilyStore.pairedFlow.value)
     }
+
+    @Test
+    fun ownerNamePersistsAndTrims() {
+        val f = tmp.newFile("f.json")
+        FamilyStore.init(f)
+        assertEquals("", FamilyStore.ownerName)
+        assertEquals("", FamilyStore.ownerNameFlow.value)
+
+        FamilyStore.ownerName = "  Nguyễn Văn An  "
+        assertEquals("Nguyễn Văn An", FamilyStore.ownerName)
+        assertEquals("Nguyễn Văn An", FamilyStore.ownerNameFlow.value)
+
+        FamilyStore.init(f)
+        assertEquals("Nguyễn Văn An", FamilyStore.ownerName)
+        assertEquals("Nguyễn Văn An", FamilyStore.ownerNameFlow.value)
+    }
+
+    @Test
+    fun loadsLegacyFileWithoutOwnerName() {
+        val f = tmp.newFile("legacy.json").apply {
+            writeText(
+                """
+                {
+                  "contacts": [{"name": "Minh", "phone": "0912345678", "relation": "Con trai"}],
+                  "tempBlocks": {},
+                  "deviceId": "dev-legacy",
+                  "pairCode": "123456",
+                  "paired": true,
+                  "comboMinSeconds": 180
+                }
+                """.trimIndent(),
+            )
+        }
+        FamilyStore.init(f)
+        assertEquals("dev-legacy", FamilyStore.deviceId)
+        assertTrue(FamilyStore.paired)
+        assertEquals(180, FamilyStore.comboMinSeconds)
+        assertEquals("", FamilyStore.ownerName)
+        assertEquals("", FamilyStore.ownerNameFlow.value)
+        assertEquals("Minh", FamilyStore.contacts.value.single().name)
+    }
 }

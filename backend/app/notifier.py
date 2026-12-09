@@ -27,6 +27,8 @@ EVENT_ADVICE = {
     EventType.APK_RISK: "Gọi bố/mẹ gỡ ứng dụng này ngay.",
     EventType.A11Y_ENABLED: "Gọi bố/mẹ gỡ ứng dụng này ngay.",
     EventType.HEARTBEAT_LOST: "Gọi hỏi bố/mẹ xem có ai bảo gỡ app không.",
+    EventType.MONEY_LOST: "⚠️ Bố/mẹ báo đã lỡ chuyển tiền. Hãy gọi ngay.",
+    EventType.PROTECTION_OFF: "Gọi hỏi bố/mẹ xem có ai bảo tắt bảo vệ không.",
     EventType.TEST: "Đây là tin thử, mọi thứ đang hoạt động.",
 }
 

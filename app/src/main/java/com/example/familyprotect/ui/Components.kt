@@ -224,6 +224,7 @@ fun ListRow(
     tone: TileTone = TileTone.Brand,
     onClick: (() -> Unit)? = null,
     divider: Boolean = true,
+    subMaxLines: Int = Int.MAX_VALUE,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column {
@@ -239,7 +240,16 @@ fun ListRow(
             if (icon != null) IconTile(icon, tone)
             Column(Modifier.weight(1f)) {
                 Text(title, style = FpType.Body.copy(fontWeight = FontWeight.SemiBold))
-                if (sub != null) Text(sub, style = FpType.Label, color = Fp.Ink2, modifier = Modifier.padding(top = 2.dp))
+                if (sub != null) {
+                    Text(
+                        sub,
+                        style = FpType.Label,
+                        color = Fp.Ink2,
+                        maxLines = subMaxLines,
+                        overflow = if (subMaxLines < Int.MAX_VALUE) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
             when {
                 trailing != null -> trailing()
@@ -281,8 +291,8 @@ fun StepLine(n: Int, text: String) {
 }
 
 @Composable
-fun Note(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = FpType.Label, color = Fp.Ink2, modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
+fun Note(text: String, modifier: Modifier = Modifier, color: Color = Fp.Ink2) {
+    Text(text, style = FpType.Label, color = color, modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
 }
 
 /** Fixed footer for full-page alerts. */

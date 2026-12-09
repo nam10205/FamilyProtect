@@ -126,9 +126,9 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
+            gravity = Gravity.TOP or Gravity.START
             x = dp(12)
-            y = dp(180)
+            y = dp(110)
         }
 
         val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
@@ -156,7 +156,7 @@ class OverlayService : Service() {
                         dragging = true
                     }
                     if (dragging) {
-                        params.x = (startX - dx.toInt()).coerceAtLeast(0)
+                        params.x = (startX + dx.toInt()).coerceAtLeast(0)
                         params.y = (startY + dy.toInt()).coerceAtLeast(0)
                         runCatching { windowManager?.updateViewLayout(view, params) }
                     }

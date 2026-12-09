@@ -67,7 +67,7 @@ import kotlinx.coroutines.delay
 enum class Screen(val darkTop: Boolean = true, val darkBottom: Boolean = false) {
     Consent(darkTop = false), Permissions, Pair, Home, Activity, Family, Settings, Guide,
     Incoming, InCall(darkBottom = true), Zalo, Calling(darkBottom = true),
-    DontPay(darkTop = false), Link(darkTop = false), Apk, Lost,
+    DontPay(darkTop = false), Link(darkTop = false), Apk(darkTop = false), Lost,
     Blocked, Chat, Browser(darkTop = false), Bank,
 }
 

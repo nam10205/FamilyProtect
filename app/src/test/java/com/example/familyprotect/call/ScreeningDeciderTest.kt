@@ -42,4 +42,23 @@ class ScreeningDeciderTest {
     @Test
     fun blankNumberGetsOverlay() =
         assertEquals(Decision.OVERLAY, d().decide("   "))
+
+    @Test
+    fun disabledCallFilterAllowsBlacklistedAndUnknown() {
+        val disabled = ScreeningDecider(
+            isWhitelisted = { false },
+            isBlocked = { true },
+            isTempBlocked = { true },
+            isEnabled = { false },
+        )
+        assertEquals(Decision.ALLOW, disabled.decide("0911222333"))
+        assertEquals(Decision.ALLOW, disabled.decide(null))
+    }
+
+    @Test
+    fun callMonitorOverlayHonorsCallFilterFlag() {
+        assertEquals(true, CallMonitor.shouldShowUnknownCallOverlay(unknown = true, callFilterEnabled = true))
+        assertEquals(false, CallMonitor.shouldShowUnknownCallOverlay(unknown = true, callFilterEnabled = false))
+        assertEquals(false, CallMonitor.shouldShowUnknownCallOverlay(unknown = false, callFilterEnabled = true))
+    }
 }

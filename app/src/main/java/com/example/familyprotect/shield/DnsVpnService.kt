@@ -18,6 +18,7 @@ import com.example.familyprotect.MainActivity
 import com.example.familyprotect.R
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Screens
 import com.example.familyprotect.core.Services
 import com.example.familyprotect.core.Severity
@@ -139,7 +140,7 @@ class DnsVpnService : VpnService() {
             val rawName = DnsPacket.questionName(udp.payload)
             val domain = rawName?.let { Domains.normalize(it) }.orEmpty()
 
-            if (domain.isNotEmpty() && Services.blocklist.isBlocked(domain)) {
+            if (shouldBlockDomain(domain, ProtectionPrefs.webBlock.value, Services.blocklist::isBlocked)) {
                 handleBlockedDns(udp, domain)
             } else {
                 scope?.launch {
@@ -335,6 +336,12 @@ class DnsVpnService : VpnService() {
             "doh.opendns.com",
             "mozilla.cloudflare-dns.com",
         )
+
+        internal fun shouldBlockDomain(
+            domain: String,
+            webBlockEnabled: Boolean,
+            isBlocked: (String) -> Boolean,
+        ): Boolean = webBlockEnabled && domain.isNotEmpty() && isBlocked(domain)
 
         fun start(ctx: Context) {
             val appCtx = ctx.applicationContext ?: ctx

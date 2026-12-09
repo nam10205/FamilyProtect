@@ -26,6 +26,8 @@ enum class EventType {
     APK_RISK,
     A11Y_ENABLED,
     HEARTBEAT_LOST,
+    MONEY_LOST,
+    PROTECTION_OFF,
     TEST,
 }
 
