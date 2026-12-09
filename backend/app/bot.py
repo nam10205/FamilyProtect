@@ -1,6 +1,9 @@
 import sqlite3
 import time
 
+from telegram import Update
+from telegram.ext import Application, CommandHandler, ContextTypes
+
 from app.pairing import link_chat
 from app.report import weekly
 
@@ -49,3 +52,25 @@ async def handle_report(conn: sqlite3.Connection, chat_id: int) -> str:
         f"• Cảnh báo {messages_flagged} tin nhắn lừa đảo\n"
         f"• {sos} lần bố/mẹ bấm gọi con"
     )
+
+
+def build_bot(token: str, conn: sqlite3.Connection) -> Application:
+    """Build the Telegram polling bot application wired to SQLite."""
+
+    async def _start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        if update.effective_chat is None or update.message is None:
+            return
+        name = (update.effective_user.first_name if update.effective_user else "") or "Con"
+        reply = await handle_start(conn, update.effective_chat.id, name, list(context.args or []))
+        await update.message.reply_text(reply)
+
+    async def _report(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        if update.effective_chat is None or update.message is None:
+            return
+        reply = await handle_report(conn, update.effective_chat.id)
+        await update.message.reply_text(reply)
+
+    tg_app = Application.builder().token(token).build()
+    tg_app.add_handler(CommandHandler("start", _start))
+    tg_app.add_handler(CommandHandler("baocao", _report))
+    return tg_app

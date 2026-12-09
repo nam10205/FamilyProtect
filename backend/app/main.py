@@ -1,14 +1,17 @@
 import asyncio
 import contextlib
+import logging
 import time
 from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 
-from app import blocklist, config, db, heartbeat, pairing, report, urlcheck
+from app import blocklist, bot, config, db, heartbeat, pairing, report, urlcheck
 from app.models import BlocklistDelta, CheckUrlReq, Event, PairReq, PairStatus, UrlVerdict, WeeklyReport
 from app.notifier import Notifier, TelegramNotifier, notify_device
+
+logger = logging.getLogger(__name__)
 
 
 def get_device_id(x_device_id: str | None = Header(None)) -> str:
@@ -23,6 +26,7 @@ def create_app(
     notifier: Notifier | None = None,
     start_background: bool = True,
     http_client: httpx.AsyncClient | None = None,
+    bot_token: str | None = None,
 ) -> FastAPI:
     """Create the FastAPI application with initialized SQLite storage."""
     conn = db.connect(db_path)
@@ -30,17 +34,32 @@ def create_app(
     blocklist.load_seed_if_empty(conn)
     owns_http_client = http_client is None
     client = http_client or httpx.AsyncClient(timeout=5, follow_redirects=False)
+    token = config.BOT_TOKEN if bot_token is None else bot_token.strip()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         hb_task: asyncio.Task | None = None
+        tg_app = None
         if start_background:
             hb_task = asyncio.create_task(
                 heartbeat.run_heartbeat_loop(conn, notifier, config.HEARTBEAT_TIMEOUT_SEC)
             )
+            if token:
+                tg_app = bot.build_bot(token, conn)
+                await tg_app.initialize()
+                await tg_app.start()
+                if tg_app.updater is not None:
+                    await tg_app.updater.start_polling()
+            else:
+                logger.warning("TELEGRAM_BOT_TOKEN is empty; running without Telegram polling bot")
         try:
             yield
         finally:
+            if tg_app is not None:
+                if tg_app.updater is not None and tg_app.updater.running:
+                    await tg_app.updater.stop()
+                await tg_app.stop()
+                await tg_app.shutdown()
             if hb_task is not None:
                 hb_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
