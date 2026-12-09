@@ -2,7 +2,7 @@ import time
 
 from app import db
 from app.bot import handle_start
-from app.pairing import PAIR_CODE_TTL_SEC, link_chat, register_code
+from app.pairing import PAIR_CODE_TTL_SEC, link_chat, pair_status, register_code
 
 
 def test_pair_flow(client, conn):
@@ -82,3 +82,18 @@ def test_duplicate_code_transfers_to_latest_device(conn):
     ).fetchone()
     assert row["pair_code"] is None and row["pair_code_at"] is None
     assert link_chat(conn, "777888", 42, "Lan") == "dev-second"
+
+
+def test_polling_status_keeps_unpaired_code_alive(conn):
+    # The app shows the code and polls /pair/status every 3 s; a parent may leave
+    # that screen open longer than the TTL while waiting for the child.
+    register_code(conn, "dev-poll", "777888", now=0)
+    pair_status(conn, "dev-poll", now=PAIR_CODE_TTL_SEC - 10)
+    assert link_chat(conn, "777888", 5, "Lan", now=PAIR_CODE_TTL_SEC + 600) == "dev-poll"
+
+
+def test_polling_after_pairing_does_not_revive_code(conn):
+    register_code(conn, "dev-p2", "999000", now=0)
+    assert link_chat(conn, "999000", 5, "Lan", now=10) == "dev-p2"
+    pair_status(conn, "dev-p2", now=PAIR_CODE_TTL_SEC - 10)
+    assert link_chat(conn, "999000", 6, "Kẻ gian", now=PAIR_CODE_TTL_SEC + 600) is None

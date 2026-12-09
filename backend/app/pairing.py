@@ -58,12 +58,22 @@ def link_chat(
     return device_id
 
 
-def pair_status(conn: sqlite3.Connection, device_id: str) -> PairStatus:
-    """Return whether the device has at least one linked Telegram chat."""
+def pair_status(conn: sqlite3.Connection, device_id: str, now: int | None = None) -> PairStatus:
+    """Return whether the device has at least one linked Telegram chat.
+
+    While the device is still unpaired, each poll refreshes its code's timestamp: the app
+    keeps showing the same code for as long as the pairing screen stays open.
+    """
     row = conn.execute(
         "SELECT child_name FROM links WHERE device_id = ? ORDER BY rowid ASC LIMIT 1",
         (device_id,),
     ).fetchone()
     if row is None:
+        ts = int(time.time()) if now is None else int(now)
+        conn.execute(
+            "UPDATE devices SET pair_code_at = ? WHERE id = ? AND pair_code IS NOT NULL",
+            (ts, device_id),
+        )
+        conn.commit()
         return PairStatus(paired=False, childName=None)
     return PairStatus(paired=True, childName=row["child_name"])
