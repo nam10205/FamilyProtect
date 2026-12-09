@@ -31,10 +31,13 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            // Signed with the debug key so the optimized build can be installed on test phones and the demo device.
+            signingConfig = signingConfigs.getByName("debug")
+            // Shrink and optimize with R8. The scoped `optimization { packageScope }` setup crashed
+            // at startup (IllegalAccessError in kotlin.text, then WorkManager's database class stripped).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {

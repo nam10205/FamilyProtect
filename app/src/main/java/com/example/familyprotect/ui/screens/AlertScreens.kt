@@ -42,7 +42,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -565,14 +567,14 @@ fun CallingScreen(state: AppState) {
                 )
                 val nextName = kids.getOrNull(idx + 1)?.name
                 val retryMsg = if (nextName != null) {
-                    tr("Tự động gọi $nextName sau $left giây nếu không nghe máy", "Calling $nextName in $left seconds if no answer")
+                    tr("Tự động gọi $nextName sau $left\u00A0giây nếu không nghe máy", "Calling $nextName in $left seconds if no answer")
                 } else {
-                    tr("${kid.name} chưa nghe máy. Gọi lại sau $left giây", "${kid.name} has not answered. Retrying in $left seconds")
+                    tr("${kid.name} chưa nghe máy. Gọi lại sau $left\u00A0giây", "${kid.name} has not answered. Retrying in $left seconds")
                 }
                 // Always laid out, only hidden once connected, so the block does not jump when picking up.
                 Text(
                     retryMsg,
-                    style = FpType.Label.copy(fontFeatureSettings = "tnum"), color = Fp.White.copy(alpha = .85f), textAlign = TextAlign.Center,
+                    style = FpType.Label.copy(fontFeatureSettings = "tnum", lineBreak = LineBreak.Heading), color = Fp.White.copy(alpha = .85f), textAlign = TextAlign.Center,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).alpha(if (talking) 0f else 1f),
                 )
             }
@@ -626,8 +628,8 @@ private fun Pulse(initial: String, animate: Boolean, modifier: Modifier = Modifi
 
 @Composable
 private fun ResultHead(icon: ImageVector, tone: TileTone, title: String, body: String) {
-    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        IconTile(icon, tone, 72.dp)
+    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spot(icon, tone, 128.dp)
         Text(title, style = FpType.Display, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 18.dp))
         Text(body, style = FpType.Body, color = Fp.Ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
@@ -886,6 +888,7 @@ fun ApkScreen(state: AppState) {
                         sub = tr(row.subVi, row.subEn),
                         icon = apkPermissionIcon(row.reason),
                         divider = index < permRows.lastIndex,
+                        soft = true,
                     )
                 }
             }
@@ -959,50 +962,63 @@ fun LostMoneyScreen(state: AppState) {
     }
 
     Column(Modifier.fillMaxSize().background(Fp.Bg)) {
-        AppBar(tr("Hỗ trợ khi bị lừa chuyển tiền", "Help after a scam transfer"), onBack = { state.back() })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            Text(
-                tr("Thực hiện ngay các bước sau. Báo càng sớm, khả năng thu hồi tiền càng cao.", "Do these steps now. The sooner you report, the better the chance of recovery."),
-                style = FpType.Body, color = Fp.Ink2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-            )
-            FpCard(Modifier.padding(top = 12.dp), padding = 0.dp) {
-                Step(
-                    n = 1,
-                    title = tr("Khóa tài khoản ngân hàng", "Lock your bank account"),
-                    sub = tr("Chọn ngân hàng của bạn", "Pick your bank"),
-                    onCall = { bankDialogOpen = true },
+        AppBar(tr("Lỡ chuyển tiền", "Sent money by mistake"), onBack = { state.back() })
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spot(FpIcons.Siren, TileTone.Brand, 120.dp)
+                Text(
+                    tr("Làm ngay 3 việc", "Do these 3 things now"),
+                    style = FpType.Display, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp),
                 )
-                Step(
-                    n = 2,
-                    title = tr("Báo cho người thân", "Tell your family"),
-                    sub = familySub,
-                    showCallButton = firstContact != null,
-                    onCall = {
-                        if (firstContact != null) {
-                            state.call(CallSource.Home)
-                        } else {
-                            state.go(Screen.Family)
-                        }
-                    },
-                )
-                Step(
-                    n = 3,
-                    title = tr("Trình báo công an", "Report to the police"),
-                    sub = tr("Gọi 113 hoặc đến cơ quan công an gần nhất", "Call 113 or go to the nearest station"),
-                    last = true,
-                    onCall = { openDialer(BankHotlines.policeDialUri) },
+                Text(
+                    tr("Báo càng sớm, càng dễ lấy lại tiền.", "The sooner you report, the better."),
+                    style = FpType.Body, color = Fp.Ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            Note(
-                lostMoneyNote(
-                    reported = reported,
-                    paired = paired,
-                    firstContactName = firstContact?.name,
-                    vi = vi,
-                ),
-                Modifier.padding(bottom = 24.dp),
-                color = if (reported && !paired) Fp.Warn else Fp.Ink2,
+            Step(
+                n = 1,
+                icon = FpIcons.Bank,
+                title = tr("Khóa tài khoản", "Lock your account"),
+                sub = tr("Chọn ngân hàng", "Pick your bank"),
+                showCallButton = false,
+                onCall = { bankDialogOpen = true },
             )
+            Step(
+                n = 2,
+                icon = FpIcons.Users,
+                title = tr("Báo người thân", "Tell your family"),
+                sub = familySub,
+                showCallButton = firstContact != null,
+                onCall = {
+                    if (firstContact != null) {
+                        state.call(CallSource.Home)
+                    } else {
+                        state.go(Screen.Family)
+                    }
+                },
+            )
+            Step(
+                n = 3,
+                icon = FpIcons.Shield,
+                title = tr("Báo công an", "Call the police"),
+                sub = "113",
+                onCall = { openDialer(BankHotlines.policeDialUri) },
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 24.dp).clip(CardShape).background(if (reported && !paired) Fp.WarnTint else Fp.White).padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                IconTile(FpIcons.Info, if (reported && !paired) TileTone.Warn else TileTone.Info, 32.dp, soft = true)
+                Text(
+                    lostMoneyNote(reported = reported, paired = paired, firstContactName = firstContact?.name, vi = vi),
+                    style = FpType.Label,
+                    color = if (reported && !paired) Fp.Warn else Fp.Ink2,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 
@@ -1066,34 +1082,39 @@ private fun BankHotlineDialog(
 @Composable
 private fun Step(
     n: Int,
+    icon: ImageVector,
     title: String,
     sub: String,
-    last: Boolean = false,
     showCallButton: Boolean = true,
     onCall: () -> Unit,
 ) {
-    Column {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onCall)
-                .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(Modifier.size(36.dp).background(Fp.Brand, CircleShape), contentAlignment = Alignment.Center) {
-                Text("$n", style = FpType.Body.copy(fontWeight = FontWeight.Bold), color = Fp.White)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(title, style = FpType.Body.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold))
-                Text(sub, style = FpType.Label.copy(fontFeatureSettings = "tnum"), color = Fp.Ink2)
-            }
-            if (showCallButton) {
-                CallButton(title, onCall)
-            } else {
-                Icon(FpIcons.Chevron, null, tint = Fp.Ink3, modifier = Modifier.padding(end = 8.dp).size(22.dp))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(PanelShape)
+            .background(Fp.White)
+            .clickable(role = Role.Button, onClick = onCall)
+            .padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box {
+            IconTile(icon, TileTone.Brand, 56.dp, soft = true)
+            Box(
+                Modifier.align(Alignment.TopStart).offset((-4).dp, (-4).dp).size(24.dp).background(Fp.Brand, CircleShape).border(2.dp, Fp.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("$n", style = FpType.Small.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold), color = Fp.White)
             }
         }
-        if (!last) Divider(start = 66.dp)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = FpType.Title.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold))
+            Text(sub, style = FpType.Label.copy(fontFeatureSettings = "tnum"), color = Fp.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (showCallButton) {
+            CallButton(title, onCall)
+        } else {
+            Icon(FpIcons.Chevron, null, tint = Fp.Bar, modifier = Modifier.padding(end = 8.dp).size(22.dp))
+        }
     }
 }

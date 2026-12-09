@@ -10,7 +10,13 @@ data class Stats(
     val callsFiltered: Int,
     val harmfulApps: Int,
     val messagesFlagged: Int,
-)
+) {
+    /** Everything the app stopped. Home and Activity both show this same figure. */
+    val total: Int get() = linksBlocked + callsFiltered + harmfulApps + messagesFlagged
+
+    /** Scam links blocked in the browser plus scam links caught in messages. */
+    val scamLinks: Int get() = linksBlocked + messagesFlagged
+}
 
 fun statsOf(events: List<Event>, since: Long): Stats {
     var linksBlocked = 0

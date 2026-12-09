@@ -45,6 +45,7 @@ import com.example.familyprotect.ui.FpButton
 import com.example.familyprotect.ui.FpCard
 import com.example.familyprotect.ui.FpIcons
 import com.example.familyprotect.ui.IconTile
+import com.example.familyprotect.ui.Spot
 import com.example.familyprotect.ui.Perm
 import com.example.familyprotect.ui.Screen
 import com.example.familyprotect.ui.StatusPill
@@ -273,8 +274,8 @@ fun PairScreen(state: AppState) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                IconTile(FpIcons.ShieldOk, TileTone.Ok, 80.dp)
-                Spacer(Modifier.height(20.dp))
+                Spot(FpIcons.ShieldOk, TileTone.Ok, 128.dp)
+                Spacer(Modifier.height(16.dp))
                 val title = if (!childName.isNullOrBlank()) {
                     tr("Đã kết nối với $childName", "Connected to $childName")
                 } else {

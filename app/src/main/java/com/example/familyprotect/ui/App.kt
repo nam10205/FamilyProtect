@@ -5,7 +5,10 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -58,6 +61,7 @@ import com.example.familyprotect.ui.screens.GuideScreen
 import com.example.familyprotect.ui.screens.HomeScreen
 import com.example.familyprotect.ui.screens.PairScreen
 import com.example.familyprotect.ui.screens.PermissionsScreen
+import com.example.familyprotect.ui.screens.primePermissionStates
 import com.example.familyprotect.ui.screens.SettingsScreen
 import com.example.familyprotect.ui.screens.ZaloScreen
 import com.example.familyprotect.ui.theme.Fp
@@ -183,6 +187,8 @@ fun FamilyProtectApp() {
         }
     }
 
+    LaunchedEffect(Unit) { primePermissionStates(ctx.applicationContext) }
+
     val cmd = DemoBus.cmd
     LaunchedEffect(cmd) { if (cmd != null) { state.demo(cmd); DemoBus.cmd = null } }
 
@@ -206,7 +212,16 @@ fun FamilyProtectApp() {
             AnimatedContent(
                 targetState = s,
                 transitionSpec = {
-                    (fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 40 }) togetherWith fadeOut(tween(160))
+                    val from = tabOf(initialState)
+                    val to = tabOf(targetState)
+                    if (from != null && to != null) {
+                        // Tab to tab: both pages move together by a full width, like dragging one page off and the next one in.
+                        val dir = if (to.ordinal > from.ordinal) 1 else -1
+                        slideInHorizontally(tween(360, easing = TabEase)) { dir * it } togetherWith
+                            slideOutHorizontally(tween(360, easing = TabEase)) { -dir * it }
+                    } else {
+                        (fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 40 }) togetherWith fadeOut(tween(160))
+                    }
                 },
                 label = "screen",
             ) { screen ->
@@ -233,9 +248,29 @@ fun FamilyProtectApp() {
                     Screen.Bank -> BankScreen(state)
                 }
             }
+            // The tab bar lives outside the animated pages so it stays put while they slide.
+            val tab = tabOf(s)
+            if (tab != null) BottomNav(tab, { state.go(screenOf(it)) }, Modifier.align(Alignment.BottomCenter))
             Toast(state, Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+private val TabEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+private fun tabOf(s: Screen): Tab? = when (s) {
+    Screen.Home -> Tab.Home
+    Screen.Activity -> Tab.Activity
+    Screen.Family -> Tab.Family
+    Screen.Settings -> Tab.Settings
+    else -> null
+}
+
+private fun screenOf(t: Tab): Screen = when (t) {
+    Tab.Home -> Screen.Home
+    Tab.Activity -> Screen.Activity
+    Tab.Family -> Screen.Family
+    Tab.Settings -> Screen.Settings
 }
 
 @Composable

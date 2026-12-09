@@ -293,4 +293,38 @@ class HomeStoriesTest {
         assertEquals(CallStory("0283 456 7890", "Đã ngắt", "08:05 hôm nay", Screen.DontPay to emptyMap()), stories[1])
         assertEquals(AppStory("VNeID Cập nhật", "07:30 hôm nay", Screen.Apk to emptyMap()), stories[2])
     }
+
+    @Test
+    fun repeatedCallsFromSameNumberCollapseIntoOneCardWithCount() {
+        val t1 = ts(2026, Calendar.DECEMBER, 9, 17, 7)
+        val t2 = ts(2026, Calendar.DECEMBER, 9, 17, 2)
+        val t3 = ts(2026, Calendar.DECEMBER, 9, 16, 24)
+        val t4 = ts(2026, Calendar.DECEMBER, 8, 9, 0)
+        val stories = homeStories(
+            listOf(
+                ev(EventType.CALL_SOS, t1),
+                ev(EventType.CALL_SOS, t2),
+                ev(EventType.LINK_BLOCKED, t3, url = "https://t1.vneid-gov.com"),
+                ev(EventType.CALL_SOS, t4, phone = "0283 456 7890"),
+            ),
+            now = ts(2026, Calendar.DECEMBER, 9, 18, 0),
+            vi = true,
+            tz = tz,
+        )
+        assertEquals(3, stories.size)
+        val hidden = stories[0] as CallStory
+        assertEquals("Số ẩn", hidden.phone)
+        assertEquals("17:07 hôm nay", hidden.timePhrase)
+        assertEquals(2, hidden.count)
+        assertTrue(stories[1] is LinkStory)
+        assertEquals(1, (stories[2] as CallStory).count)
+    }
+
+    @Test
+    fun statsTotalMatchesSumOfHomeTiles() {
+        val s = Stats(linksBlocked = 4, callsFiltered = 12, harmfulApps = 1, messagesFlagged = 2)
+        assertEquals(19, s.total)
+        assertEquals(6, s.scamLinks)
+        assertEquals(s.total, s.scamLinks + s.callsFiltered + s.harmfulApps)
+    }
 }

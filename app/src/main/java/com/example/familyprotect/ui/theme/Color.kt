@@ -23,6 +23,9 @@ object Fp {
     val WarnTint = Color(0xFFFFF1DD)
     val Info = Color(0xFF1D4ED8)
     val InfoTint = Color(0xFFE8EEFC)
+    /** Fourth category hue, used where four threat types sit side by side (Activity breakdown). */
+    val Violet = Color(0xFF6D28D9)
+    val VioletTint = Color(0xFFF1EAFD)
 
     val Night = Color(0xFF121418)
     val Night2 = Color(0xFF24272D)

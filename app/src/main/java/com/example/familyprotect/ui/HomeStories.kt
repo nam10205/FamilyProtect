@@ -41,6 +41,8 @@ data class CallStory(
     val chip: String,
     override val timePhrase: String,
     override val target: Pair<Screen, Map<String, String>>?,
+    /** How many events of the same kind from the same number this week; the card shows the newest. */
+    val count: Int = 1,
 ) : HomeStory
 
 data class AppStory(
@@ -169,9 +171,13 @@ fun homeStories(
         add(Calendar.DAY_OF_MONTH, 7)
     }.timeInMillis
 
-    return events
+    val week = events
         .filter { it.time in weekStart until weekEnd && it.type in BLOCKED_STORY_TYPES }
         .sortedByDescending { it.time }
+    // Repeats of the same thing (same type, same number/site/app) collapse into one card.
+    val groups = week.groupBy { storyKey(it) }
+    return week
+        .distinctBy { storyKey(it) }
         .take(3)
         .map { e ->
             val timePhrase = storyTimePhrase(e.time, now, vi, tz)
@@ -188,6 +194,7 @@ fun homeStories(
                     chip = callChip(e.type, vi),
                     timePhrase = timePhrase,
                     target = target,
+                    count = groups[storyKey(e)]?.size ?: 1,
                 )
                 e.type == EventType.APK_RISK -> AppStory(
                     name = apkDisplayName(e),
@@ -203,6 +210,12 @@ fun homeStories(
                 )
             }
         }
+}
+
+private fun storyKey(e: Event): String = e.type.name + "|" + when (e.type) {
+    EventType.LINK_BLOCKED -> e.url?.let(::extractDomain) ?: e.detail
+    EventType.APK_RISK -> e.pkg ?: e.title
+    else -> e.phone?.let { Phones.normalize(it) } ?: e.url ?: e.detail
 }
 
 fun demoHomeStories(vi: Boolean): List<HomeStory> = listOf(
