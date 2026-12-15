@@ -110,6 +110,14 @@ internal fun protectionOffSubject(e: Event): String {
 
 internal fun eventTarget(e: Event): Pair<Screen, Map<String, String>>? = when (e.type) {
     EventType.LINK_BLOCKED -> Screen.Link to (e.url?.let { mapOf("domain" to extractDomain(it)) } ?: emptyMap())
+    EventType.MSG_SCAM -> Screen.Link to buildMap {
+        put("kind", "msg")
+        e.url?.takeIf { it.isNotBlank() }?.let {
+            put("url", it)
+            put("domain", extractDomain(it))
+        }
+        if (e.detail.isNotBlank()) put("reasons", e.detail)
+    }
     EventType.APK_RISK -> Screen.Apk to buildMap { e.pkg?.let { put("pkg", it) } }
     EventType.CALL_SOS, EventType.COMBO_RISK -> Screen.DontPay to buildMap { e.phone?.let { put("phone", it) } }
     else -> null

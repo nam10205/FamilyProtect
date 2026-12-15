@@ -60,8 +60,9 @@ fun Perm.granted(ctx: Context): Boolean = when (this) {
     Perm.CALL_PHONE -> hasPermission(ctx, Manifest.permission.CALL_PHONE)
     Perm.CONTACTS -> hasPermission(ctx, Manifest.permission.READ_CONTACTS)
     Perm.NOTIFICATIONS -> {
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        val runtimeGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             hasPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
+        runtimeGranted && NotificationManagerCompat.from(ctx).areNotificationsEnabled()
     }
 
     Perm.LOCAL_NETWORK -> {
@@ -95,8 +96,17 @@ fun Perm.request(activity: ComponentActivity, onComplete: () -> Unit) {
         Perm.CALL_PHONE -> requestRuntimePermissions(activity, arrayOf(Manifest.permission.CALL_PHONE), onComplete)
         Perm.CONTACTS -> requestRuntimePermissions(activity, arrayOf(Manifest.permission.READ_CONTACTS), onComplete)
         Perm.NOTIFICATIONS -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                requestRuntimePermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), onComplete)
+            val runtimeGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                hasPermission(activity, Manifest.permission.POST_NOTIFICATIONS)
+            if (!runtimeGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requestRuntimePermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS)) {
+                    if (!NotificationManagerCompat.from(activity).areNotificationsEnabled()) {
+                        openAppNotificationSettings(activity)
+                    }
+                    onComplete()
+                }
+            } else if (!NotificationManagerCompat.from(activity).areNotificationsEnabled()) {
+                openAppNotificationSettings(activity)
             } else {
                 onComplete()
             }
@@ -235,6 +245,17 @@ private fun launchForResult(
     }.onFailure {
         launcher.unregister()
     }
+}
+
+fun openAppNotificationSettings(activity: ComponentActivity) {
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
+        }
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(activity))
+    }
+    openSettings(activity, intent, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(activity)))
 }
 
 private fun openSettings(activity: ComponentActivity, primary: Intent, fallback: Intent? = null) {

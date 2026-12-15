@@ -61,7 +61,8 @@ def test_format_time_is_vietnam():
 def test_event_sent_to_multiple_linked_chats(client, conn, notifier):
     register_code(conn, "dev-1", "123456")
     link_chat(conn, "123456", 101, "Lan")
-    link_chat(conn, "123456", 102, "Minh")
+    register_code(conn, "dev-1", "654321")
+    link_chat(conn, "654321", 102, "Minh")
     r = client.post("/events", json=EV, headers={"X-Device-Id": "dev-1"})
     assert r.status_code == 200
     assert [c for c, _ in notifier.sent] == [101, 102]

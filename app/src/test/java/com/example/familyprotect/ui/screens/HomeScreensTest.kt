@@ -1,7 +1,12 @@
 package com.example.familyprotect.ui.screens
 
+import com.example.familyprotect.core.CollaborativeVerification
 import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.RequestStatus
 import com.example.familyprotect.core.Severity
+import com.example.familyprotect.core.SupportRequest
+import com.example.familyprotect.core.verification.AdaptiveVerificationEngine
+import com.example.familyprotect.core.verification.VerificationScenario
 import com.example.familyprotect.ui.TileTone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,5 +101,64 @@ class HomeScreensTest {
         assertEquals(Severity.WARN, ev.severity)
         assertEquals("Bố/mẹ đã tắt: Lọc cuộc gọi lạ", ev.title)
         assertEquals("", ev.detail)
+    }
+
+    @Test
+    fun resolveHomeUiModeReflectsStateDrivenPriority() {
+        val now = 1_700_000_000_000L
+        assertEquals(
+            HomeUiMode.CALM_PROTECTED,
+            resolveHomeUiMode(activeRiskSessionHigh = false, openCase = null, activeRequest = null, nowMs = now),
+        )
+
+        val openCase = AdaptiveVerificationEngine.createCase(
+            rawInput = "Nhắn số mới nhờ chuyển 15 triệu",
+            scenarioOverride = VerificationScenario.FAMILY_IMPERSONATION,
+            nowMs = now,
+        )
+        assertEquals(
+            HomeUiMode.INTERVENTION_NEEDED,
+            resolveHomeUiMode(activeRiskSessionHigh = false, openCase = openCase, activeRequest = null, nowMs = now),
+        )
+
+        val pendingReq = SupportRequest(
+            id = "req-1",
+            createdAt = now - 60_000L,
+            recipientName = "Minh",
+            recipientRelation = "Con trai",
+            situation = "Giả danh người thân",
+            reasons = listOf("Số mới"),
+            status = RequestStatus.SENT,
+        )
+        assertEquals(
+            HomeUiMode.WAITING_FOR_SUPPORTER,
+            resolveHomeUiMode(activeRiskSessionHigh = false, openCase = openCase, activeRequest = pendingReq, nowMs = now),
+        )
+
+        val repliedReq = pendingReq.copy(
+            status = RequestStatus.ACKNOWLEDGED,
+            supporterResponseCode = CollaborativeVerification.RESP_CONFIRMED_FAKE,
+            supporterRespondedAt = now - 5_000L,
+        )
+        assertEquals(
+            HomeUiMode.SUPPORTER_RESPONDED,
+            resolveHomeUiMode(activeRiskSessionHigh = false, openCase = openCase, activeRequest = repliedReq, nowMs = now),
+        )
+
+        assertEquals(
+            HomeUiMode.INTERVENTION_NEEDED,
+            resolveHomeUiMode(activeRiskSessionHigh = true, openCase = openCase, activeRequest = repliedReq, nowMs = now),
+        )
+    }
+
+    @Test
+    fun buildConciseHandoffSummaryDeduplicatesAndKeepsShort() {
+        val summary = buildConciseHandoffSummary(
+            ownerName = "Mẹ Hoa",
+            situation = "Nhận yêu cầu chuyển 15 triệu từ số mới.",
+            reasons = listOf("Nhận yêu cầu chuyển 15 triệu", "Chưa gọi lại được Minh"),
+            vi = true,
+        )
+        assertEquals("Mẹ Hoa: Nhận yêu cầu chuyển 15 triệu từ số mới. Chưa gọi lại được Minh.", summary)
     }
 }

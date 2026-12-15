@@ -105,4 +105,49 @@ class FamilyStoreTest {
         assertEquals("", FamilyStore.ownerNameFlow.value)
         assertEquals("Minh", FamilyStore.contacts.value.single().name)
     }
+
+    @Test
+    fun secretQuestionChildNameAndUnpairPersist() {
+        val f = tmp.newFile("extra.json")
+        FamilyStore.init(f)
+        FamilyStore.secretQuestion = "  Tên cún nhà mình?  "
+        FamilyStore.childName = "  Lan  "
+        FamilyStore.paired = true
+        FamilyStore.pairCode = "123456"
+
+        FamilyStore.init(f)
+        assertEquals("Tên cún nhà mình?", FamilyStore.secretQuestion)
+        assertEquals("Lan", FamilyStore.childName)
+        assertTrue(FamilyStore.paired)
+
+        FamilyStore.unpair()
+        assertFalse(FamilyStore.paired)
+        assertFalse(FamilyStore.pairedFlow.value)
+        assertTrue(FamilyStore.connectionRevoked)
+        assertTrue(FamilyStore.connectionRevokedFlow.value)
+        assertEquals("", FamilyStore.childName)
+        assertEquals("", FamilyStore.linkedContactPhone)
+        assertEquals(null, FamilyStore.pairCode)
+    }
+
+    @Test
+    fun linkedContactPhoneSharingPrefsAndRevokedResetPersist() {
+        val f = tmp.newFile("hub.json")
+        FamilyStore.init(f)
+        FamilyStore.linkedContactPhone = "0912 345 678"
+        FamilyStore.shareAlertsEnabled = false
+        FamilyStore.shareHelpRequestsEnabled = false
+        FamilyStore.paired = true
+        assertFalse(FamilyStore.connectionRevoked)
+
+        FamilyStore.init(f)
+        assertEquals("0912345678", FamilyStore.linkedContactPhoneFlow.value)
+        assertFalse(FamilyStore.shareAlertsEnabledFlow.value)
+        assertFalse(FamilyStore.shareHelpRequestsEnabledFlow.value)
+
+        FamilyStore.unpair()
+        assertTrue(FamilyStore.connectionRevokedFlow.value)
+        FamilyStore.paired = true
+        assertFalse(FamilyStore.connectionRevokedFlow.value)
+    }
 }

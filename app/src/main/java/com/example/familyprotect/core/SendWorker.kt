@@ -11,8 +11,33 @@ class SendWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val queue = EventQueue(File(applicationContext.filesDir, QUEUE_FILE))
+        if (FamilyStore.consentSyncPending) {
+            val synced = Backend.syncConsent() ?: return Result.retry()
+            FamilyStore.confirmConsentSynced(synced)
+        }
+        if (!PrivacyPolicyEngine.canShareAlert(
+                paired = FamilyStore.paired,
+                shareAlertsEnabled = FamilyStore.shareAlertsEnabled,
+                pendingServerRevoke = FamilyStore.pendingServerRevoke,
+                consentSyncPending = FamilyStore.consentSyncPending,
+            )
+        ) {
+            queue.clear()
+            return Result.success()
+        }
         for (event in queue.peekAll()) {
-            if (Backend.sendEvent(event)) {
+            if (!PrivacyPolicyEngine.canShareAlert(
+                    paired = FamilyStore.paired,
+                    shareAlertsEnabled = FamilyStore.shareAlertsEnabled,
+                    pendingServerRevoke = FamilyStore.pendingServerRevoke,
+                    consentSyncPending = FamilyStore.consentSyncPending,
+                )
+            ) {
+                queue.clear()
+                return Result.success()
+            }
+            val safeEvent = PrivacyPolicyEngine.sanitizeEventForSharing(event)
+            if (Backend.sendEvent(safeEvent)) {
                 queue.remove(event.id)
             } else {
                 return Result.retry()

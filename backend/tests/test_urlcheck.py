@@ -66,12 +66,16 @@ def test_check_url_endpoint(tmp_path):
     with TestClient(app) as tc:
         r = tc.post("/check-url", json={"url": "https://bit.ly/z"}, headers={"X-Device-Id": "d1"})
         assert r.status_code == 200
-        assert r.json() == {
-            "finalUrl": "https://vneid-gov.com/x",
-            "domain": "vneid-gov.com",
-            "blocked": True,
-            "reason": "blocklist",
-        }
+        body = r.json()
+        assert body["finalUrl"] == "https://vneid-gov.com/x"
+        assert body["domain"] == "vneid-gov.com"
+        assert body["blocked"] is True
+        assert body["reason"] == "blocklist"
+        assert body["redirectHops"] == 1
+        assert body["riskLevel"] == "high_risk"
+        assert "server_blocklist" in body["signals"]
+        assert "redirect_expansion" in body["checkedSources"]
+        assert "google_safe_browsing" not in body["checkedSources"]
 
 
 async def test_ssrf_skips_direct_internal_urls(conn):
@@ -104,3 +108,29 @@ async def test_ssrf_stops_before_redirect_to_private_ip(conn):
     assert v.finalUrl == "http://10.0.0.1/"
     assert v.blocked is False
     assert calls == ["https://bit.ly/internal"]
+
+
+async def test_phase3_reputation_signals_apk_punycode_and_redirect_hops(conn):
+    c = httpx.AsyncClient(
+        transport=transport(
+            {
+                "https://bit.ly/apk": (302, "https://dvc-vn.top/download/vneid.apk"),
+                "https://xn--vietcombank-12a.com/": (200, None),
+                "https://dichvucong.gov.vn/": (200, None),
+            }
+        )
+    )
+    v_apk = await check_url(conn, "https://bit.ly/apk", c)
+    assert v_apk.redirectHops == 1
+    assert v_apk.riskLevel == "high_risk"
+    assert "direct_apk_download" in v_apk.signals
+    assert "suspicious_tld" in v_apk.signals
+    assert "redirected_domain" in v_apk.signals
+
+    v_puny = await check_url(conn, "https://xn--vietcombank-12a.com/", c)
+    assert v_puny.riskLevel == "high_risk"
+    assert "punycode" in v_puny.signals
+
+    v_safe = await check_url(conn, "https://dichvucong.gov.vn/", c)
+    assert v_safe.riskLevel == "no_known_sign"
+    assert v_safe.signals == []

@@ -20,6 +20,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.example.familyprotect.R
+import com.example.familyprotect.core.FamilyStore
 import com.example.familyprotect.core.Services
 import kotlin.math.abs
 
@@ -83,12 +84,26 @@ class OverlayService : Service() {
     private fun showIncomingView(phone: String?) {
         val view = LayoutInflater.from(this).inflate(R.layout.call_overlay, null)
         val phoneText = view.findViewById<TextView>(R.id.overlayPhone)
+        val secretQuestionText = view.findViewById<TextView>(R.id.overlaySecretQuestion)
+        val dismissButton = view.findViewById<TextView>(R.id.overlayDismissButton)
         val sosButton = view.findViewById<Button>(R.id.overlaySosButton)
 
         phoneText.text = if (!phone.isNullOrBlank()) {
             "Số lạ: $phone"
         } else {
             "Số lạ: Số ẩn"
+        }
+
+        val secretQuestion = FamilyStore.secretQuestion
+        if (secretQuestion.isNotBlank()) {
+            secretQuestionText.visibility = View.VISIBLE
+            secretQuestionText.text = "Câu hỏi xác minh: “$secretQuestion”"
+        } else {
+            secretQuestionText.visibility = View.GONE
+        }
+
+        dismissButton.setOnClickListener {
+            stopOverlay()
         }
 
         sosButton.setOnClickListener {

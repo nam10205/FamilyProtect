@@ -39,7 +39,8 @@ async def check_lost(
         WHERE d.last_seen IS NOT NULL
           AND d.last_seen < ?
           AND d.lost_notified = 0
-          AND EXISTS (SELECT 1 FROM links l WHERE l.device_id = d.id)
+          AND COALESCE(d.share_alerts, 1) = 1
+          AND EXISTS (SELECT 1 FROM links l WHERE l.device_id = d.id AND COALESCE(l.status, 'ACTIVE') = 'ACTIVE')
         """,
         (cutoff,),
     ).fetchall()

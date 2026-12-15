@@ -62,10 +62,13 @@ class ContactEditorTest {
     @Test
     fun upsertAndRemoveUpdateListWithNormalizedPhone() {
         val added = upsertContact(emptyList(), FamilyContact(" Lan ", "0912 345 678", " Con gai "))
-        assertEquals(listOf(FamilyContact("Lan", "0912345678", "Con gai")), added)
+        assertEquals(1, added.size)
+        val lanId = added.first().id
+        assertTrue(lanId.isNotBlank())
+        assertEquals(listOf(FamilyContact("Lan", "0912345678", "Con gai", id = lanId)), added)
 
         val edited = upsertContact(added, FamilyContact("Lan Moi", "+84 912-345-678", "Con"), editingIndex = 0)
-        assertEquals(listOf(FamilyContact("Lan Moi", "0912345678", "Con")), edited)
+        assertEquals(listOf(FamilyContact("Lan Moi", "0912345678", "Con", id = lanId)), edited)
 
         assertEquals(emptyList<FamilyContact>(), removeContactAt(edited, 0))
         assertEquals(edited, removeContactAt(edited, 5))

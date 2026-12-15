@@ -3,6 +3,7 @@ package com.example.familyprotect.call
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -47,19 +48,32 @@ class AndroidTelecom(ctx: Context) : Telecom {
 
     @SuppressLint("MissingPermission")
     override fun placeCall(phone: String) {
+        val uri = Uri.fromParts("tel", phone, null)
         val granted = ContextCompat.checkSelfPermission(
             appCtx,
             Manifest.permission.CALL_PHONE,
         ) == PackageManager.PERMISSION_GRANTED
         if (!granted) {
-            Log.w(TAG, "placeCall skipped: CALL_PHONE not granted")
+            Log.w(TAG, "CALL_PHONE not granted; opening system dialer")
+            openDialer(uri)
             return
         }
-        val uri = Uri.fromParts("tel", phone, null)
         try {
             telecomManager?.placeCall(uri, Bundle())
         } catch (e: SecurityException) {
-            Log.w(TAG, "placeCall failed", e)
+            Log.w(TAG, "placeCall failed; falling back to system dialer", e)
+            openDialer(uri)
+        }
+    }
+
+    private fun openDialer(uri: Uri) {
+        runCatching {
+            val intent = Intent(Intent.ACTION_DIAL, uri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            appCtx.startActivity(intent)
+        }.onFailure {
+            Log.w(TAG, "Failed to open dialer", it)
         }
     }
 
@@ -76,6 +90,7 @@ class LegacyCallController(
     private val currentCall: () -> CallState? = { null },
     private val appsSince: (Long) -> Set<String> = { emptySet() },
     private val now: () -> Long = System::currentTimeMillis,
+    private val onCancelSequencer: () -> Unit = {},
 ) : CallController {
     @Volatile
     private var lastEndFailed = false
@@ -110,7 +125,14 @@ class LegacyCallController(
             sequencer(contacts)
         }
 
-        openDontPay(phone)
+        if (reason != HOME_REASON) {
+            openDontPay(phone)
+        }
+    }
+
+    override fun cancelFamilyCall() {
+        onCancelSequencer()
+        telecom.endCall()
     }
 
     private fun reportSos(
@@ -152,5 +174,6 @@ class LegacyCallController(
 
     companion object {
         const val BURST_REASON = "Gọi dồn dập"
+        const val HOME_REASON = "Bố/mẹ bấm gọi con"
     }
 }

@@ -37,6 +37,7 @@ object CallModule {
             },
             currentCall = { CallMonitor.state.value },
             appsSince = CallMonitor::appsSince,
+            onCancelSequencer = sequencer::cancel,
         )
 
         CallMonitor.start(appCtx)

@@ -72,16 +72,31 @@ fun upsertContact(
     contact: FamilyContact,
     editingIndex: Int? = null,
 ): List<FamilyContact> {
+    val existingId = editingIndex?.let { list.getOrNull(it)?.id }
     val clean = contact.copy(
         name = contact.name.trim(),
         phone = Phones.normalize(contact.phone),
         relation = contact.relation.trim(),
+        id = existingId ?: contact.id.trim().ifEmpty { java.util.UUID.randomUUID().toString() },
     )
     return if (editingIndex != null && editingIndex in list.indices) {
         list.toMutableList().apply { set(editingIndex, clean) }
     } else {
         list + clean
     }
+}
+
+fun upsertContactById(list: List<FamilyContact>, contact: FamilyContact): List<FamilyContact> {
+    val idx = list.indexOfFirst { it.id == contact.id }.takeIf { it >= 0 }
+    return upsertContact(list, contact, idx)
+}
+
+fun removeContactById(list: List<FamilyContact>, contactId: String): List<FamilyContact> =
+    list.filterNot { it.id == contactId }
+
+fun moveContactUpById(list: List<FamilyContact>, contactId: String): List<FamilyContact> {
+    val idx = list.indexOfFirst { it.id == contactId }
+    return moveContactUp(list, idx)
 }
 
 fun removeContactAt(list: List<FamilyContact>, index: Int): List<FamilyContact> {
@@ -100,6 +115,7 @@ fun ContactEditorDialog(
     var name by remember(initial, editingIndex) { mutableStateOf(initial?.name ?: "") }
     var phone by remember(initial, editingIndex) { mutableStateOf(initial?.phone ?: "") }
     var relation by remember(initial, editingIndex) { mutableStateOf(initial?.relation ?: "") }
+    var confirmingNew by remember(initial, editingIndex) { mutableStateOf(false) }
 
     val phoneHasMinDigits = hasMinimumPhoneDigits(phone)
     val duplicatePhone = phoneHasMinDigits && isDuplicatePhone(phone, existing, editingIndex)
@@ -124,88 +140,113 @@ fun ContactEditorDialog(
             )
         },
         text = {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr("Tên", "Name"), style = FpType.Label, color = Fp.Ink)
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        singleLine = true,
-                        textStyle = FpType.Body,
-                        placeholder = { Text(tr("Ví dụ: Minh", "e.g. Minh"), style = FpType.Body, color = Fp.Ink3) },
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next,
-                        ),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth(),
+            if (confirmingNew) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        tr("Xác nhận đúng tên và số điện thoại trước khi lưu vào danh sách tin cậy:", "Confirm name and phone number before saving:"),
+                        style = FpType.Body,
+                        color = Fp.Ink2,
                     )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr("Số điện thoại", "Phone number"), style = FpType.Label, color = Fp.Ink)
-                    OutlinedTextField(
-                        value = phone,
-                        onValueChange = { phone = it },
-                        singleLine = true,
-                        textStyle = FpType.Body.copy(fontFeatureSettings = "tnum"),
-                        placeholder = { Text("0912 345 678", style = FpType.Body, color = Fp.Ink3) },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Phone,
-                            imeAction = ImeAction.Next,
-                        ),
-                        isError = duplicatePhone,
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (duplicatePhone) {
-                        Text(
-                            tr("Số điện thoại này đã có trong danh sách", "This phone number is already in the list"),
-                            style = FpType.Small,
-                            color = Fp.Brand,
-                        )
-                    } else if (phone.isNotBlank() && !phoneHasMinDigits) {
-                        Text(
-                            tr("Số điện thoại cần ít nhất 9 chữ số", "Phone number needs at least 9 digits"),
-                            style = FpType.Small,
-                            color = Fp.Ink2,
-                        )
+                    Text(name.trim(), style = FpType.Headline, color = Fp.Ink)
+                    Text(Phones.normalize(phone), style = FpType.Headline, color = Fp.Brand)
+                    if (relation.isNotBlank()) {
+                        Text(relation.trim(), style = FpType.Label, color = Fp.Ink2)
                     }
                 }
+            } else {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(tr("Tên", "Name"), style = FpType.Label, color = Fp.Ink)
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            singleLine = true,
+                            textStyle = FpType.Body,
+                            placeholder = { Text(tr("Ví dụ: Minh", "e.g. Minh"), style = FpType.Body, color = Fp.Ink3) },
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Next,
+                            ),
+                            colors = fieldColors,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr("Quan hệ", "Relation"), style = FpType.Label, color = Fp.Ink)
-                    OutlinedTextField(
-                        value = relation,
-                        onValueChange = { relation = it },
-                        singleLine = true,
-                        textStyle = FpType.Body,
-                        placeholder = { Text(tr("Ví dụ: Con trai, Con gái", "e.g. Son, Daughter"), style = FpType.Body, color = Fp.Ink3) },
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Sentences,
-                            imeAction = ImeAction.Done,
-                        ),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(tr("Số điện thoại", "Phone number"), style = FpType.Label, color = Fp.Ink)
+                        OutlinedTextField(
+                            value = phone,
+                            onValueChange = { phone = it },
+                            singleLine = true,
+                            textStyle = FpType.Body.copy(fontFeatureSettings = "tnum"),
+                            placeholder = { Text("0912 345 678", style = FpType.Body, color = Fp.Ink3) },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Phone,
+                                imeAction = ImeAction.Next,
+                            ),
+                            isError = duplicatePhone,
+                            colors = fieldColors,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (duplicatePhone) {
+                            Text(
+                                tr("Số điện thoại này đã có trong danh sách", "This phone number is already in the list"),
+                                style = FpType.Small,
+                                color = Fp.Brand,
+                            )
+                        } else if (phone.isNotBlank() && !phoneHasMinDigits) {
+                            Text(
+                                tr("Số điện thoại cần ít nhất 9 chữ số", "Phone number needs at least 9 digits"),
+                                style = FpType.Small,
+                                color = Fp.Ink2,
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(tr("Quan hệ", "Relation"), style = FpType.Label, color = Fp.Ink)
+                        OutlinedTextField(
+                            value = relation,
+                            onValueChange = { relation = it },
+                            singleLine = true,
+                            textStyle = FpType.Body,
+                            placeholder = { Text(tr("Ví dụ: Con trai, Con gái", "e.g. Son, Daughter"), style = FpType.Body, color = Fp.Ink3) },
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                                imeAction = ImeAction.Done,
+                            ),
+                            colors = fieldColors,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (canSave) {
-                        onSave(FamilyContact(name.trim(), Phones.normalize(phone), relation.trim()))
+                    if (!canSave) return@TextButton
+                    if (editingIndex == null && !confirmingNew) {
+                        confirmingNew = true
+                    } else {
+                        onSave(
+                            FamilyContact(
+                                name = name.trim(),
+                                phone = Phones.normalize(phone),
+                                relation = relation.trim(),
+                                id = initial?.id ?: java.util.UUID.randomUUID().toString(),
+                            ),
+                        )
                     }
                 },
                 enabled = canSave,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(
-                    tr("Lưu", "Save"),
+                    if (confirmingNew) tr("Xác nhận lưu", "Confirm save") else tr("Lưu", "Save"),
                     style = FpType.Button,
                     color = if (canSave) Fp.Brand else Fp.Ink3,
                 )
@@ -213,10 +254,12 @@ fun ContactEditorDialog(
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
+                onClick = {
+                    if (confirmingNew) confirmingNew = false else onDismiss()
+                },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(tr("Hủy", "Cancel"), style = FpType.Button, color = Fp.Ink2)
+                Text(if (confirmingNew) tr("Sửa lại", "Back to edit") else tr("Hủy", "Cancel"), style = FpType.Button, color = Fp.Ink2)
             }
         },
     )

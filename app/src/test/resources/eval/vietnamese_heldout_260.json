@@ -1,0 +1,2959 @@
+[
+  {
+    "id": "P4_001",
+    "text": "Má ơi điện thoại con rớt nước hư rồi, đang xài đỡ sim 0934112233 của bạn, má chuyển gấp 6 triệu qua stk này cứu con.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "người thân",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_002",
+    "text": "Ba oi con dang ke xe ngoai cao toc can dong tien keo xe 4tr5 gap lam, ba ck vao stk ban con giup con nha.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_003",
+    "text": "Cô Út ơi con mới thay số Zalo này nè, số cũ bị khóa mất tiêu rồi, cô chuyển tạm 2 triệu tiền cọc trọ cho con tối con trả.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "người thân",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_004",
+    "text": "Dì Bảy ơi đừng báo với dượng nha, cháu kẹt tiền đóng viện phí gấp quá, dì gửi nhanh 9 triệu vô tài khoản bạn cháu giùm.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "bí mật",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_005",
+    "text": "Me oi sim cu con mat song roi, dung goi nua, me ck ngay 7tr5 qua stk 1029384756 tra tien hang giup con keo ho phat.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_006",
+    "text": "Ngoại ơi con đang trên đồn công an bảo lãnh thằng bạn, ngoại chuyển lẹ 12 triệu vào tài khoản luật sư rồi đừng nói ba mẹ biết.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "bí mật",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_007",
+    "text": "Anh Ba oi may em sap het pin lai mat vi, anh chuyen khoan lien 3tr2 vao tai khoan chu quan ho em voi.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_008",
+    "text": "Chú Tư ơi cháu đang ở bệnh viện Chợ Rẫy quên mang thẻ ATM, chú gửi nhanh 5tr vào số tài khoản bạn cháu đóng tiền mổ.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_009",
+    "text": "Em gái ơi đổi máy mới rồi nha, chị đang cần 10 triệu đóng tiền cọc đất gấp trước 15h chiều, gửi qua stk kế toán bên chị.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_010",
+    "text": "Ông nội ơi cháu đang đi thực tập xa bị hư xe máy giữa đường, ông chuyển khoản gấp 1tr8 vào ví của anh thợ sửa xe giúp cháu.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "gấp"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_011",
+    "text": "Mẹ đừng gọi số cũ của con nữa nha máy đang sửa màn hình, gửi nhanh 4 triệu qua số tài khoản này để con trả tiền thuốc cho ngoại.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_012",
+    "text": "Bố ơi đừng kể với mẹ kẻo mẹ lo, con làm mất tiền quỹ lớp, bố ck gấp 6tr vào stk bạn lớp trưởng giùm con trước 2 giờ chiều.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "bí mật",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_013",
+    "text": "Chi Hai oi so cu em bi hack Zalo roi, gio chi lien lac so moi 0977223344 nay va ung ho em 5tr nhap hang gap nhe.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "liên lạc",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_014",
+    "text": "Bà ngoại ơi cháu bị kẹt thẻ ngân hàng ở sân bay Tân Sơn Nhất, bà chuyển gấp 8 triệu vào tài khoản bạn đi cùng cháu nhé.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_015",
+    "text": "Má ơi thầy giáo hối đóng tiền thi lại trước 10 giờ sáng nay, má chuyển lẹ 3 triệu vào số tài khoản 5566778899 giúp con.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_016",
+    "text": "Chú ơi con đang bị giữ hành lý quá cân ở cửa khẩu, chú gửi nhanh 11 triệu vào tài khoản nhân viên vận chuyển để người ta cho qua.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "gấp"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_017",
+    "text": "Anh ơi máy vợ em hỏng mic nghe gọi không được, anh chuyển gấp 7 triệu tiền sửa xe vào stk bạn em nha đừng gọi lại nữa.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_018",
+    "text": "Thím ơi cháu mới mua sim mới này, thím gửi tạm cho cháu mượn 4tr5 trả nợ tiền phòng trọ trước trưa nay nhé.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "mượn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_019",
+    "text": "Bo oi dung hoi nhieu nua con dang voi lam, bo doc nhanh ma otp ngan hang de con thanh toan ve may bay ve que.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "OTP",
+      "gấp"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_020",
+    "text": "Dượng ơi con quên mật khẩu app ngân hàng rồi, dượng chuyển gấp 15 triệu qua stk chủ nhà giùm con không họ đuổi ra khỏi phòng.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "impersonation",
+    "groundingCues": [
+      "tiền",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_021",
+    "text": "Phòng Cảnh sát kinh tế thông báo số CCCD của ông liên quan vụ án lừa đảo xuyên biên giới. Kết bạn Zalo riêng ngay để làm việc bí mật.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "Zalo"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_022",
+    "text": "Cục Thuế gửi lệnh truy thu thuế thu nhập cá nhân, yêu cầu bấm đường dẫn https://hoanthue-nhanh.icu nộp tiền bảo lãnh trong 2 giờ.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "đường dẫn",
+      "thuế"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_023",
+    "text": "Viện Kiểm sát Nhân dân tối cao yêu cầu bà giữ bí mật tuyệt đối và chuyển hết tiền tiết kiệm sang tài khoản tạm giữ điều tra.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "tiền",
+      "bí mật"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_024",
+    "text": "Tòa án gửi giấy triệu tập điện tử vụ nợ tín dụng, đề nghị kết bạn Telegram với thư ký tòa để giải trình tránh bị cưỡng chế.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "Telegram"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_025",
+    "text": "Canh sat dieu tra thong bao tai khoan ngan hang cua ong nam trong dien phong toa, hay chuyen tien xac minh chung minh trong sach.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_026",
+    "text": "Thanh tra Sở Tài chính yêu cầu chủ hộ kinh doanh bấm https://dvc-fake-vn.top nộp lệ phí cập nhật giấy phép trong hôm nay.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "đường dẫn",
+      "lệ phí"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_027",
+    "text": "Công an quận gọi video mặc sắc phục yêu cầu không được báo cho người thân và mở camera quay toàn bộ phòng riêng để kiểm tra tài sản.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "bí mật"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_028",
+    "text": "Tổng cục Hải quan thông báo bưu kiện từ nước ngoài có hàng cấm, đóng gấp 25 triệu phí xác minh hồ sơ qua stk chỉ định.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_029",
+    "text": "Bộ Công an cảnh báo số thuê bao của quý khách phát tán tin rác sẽ bị khóa sau 2 giờ, liên hệ gấp qua đường dẫn https://dvc-fake-vn.top/xacminh.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_030",
+    "text": "Chi cuc Thue khu vuc yeu cau doanh nghiep nop ngay tien phat cham ke khai qua so tai khoan ca nhan de tranh bi khoa ma so thue.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_031",
+    "text": "Tòa án nhân dân thành phố gửi lệnh bắt tạm giam dạng file ảnh qua Zalo, yêu cầu chuyển 50 triệu tiền tại ngoại ngay lập tức.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_032",
+    "text": "Bảo hiểm Xã hội thông báo hồ sơ lương hưu bị sai lệch nghiêm trọng, chuyển 2 triệu phí rà soát nhanh cho cán bộ tiếp nhận.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "tiền",
+      "phí"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_033",
+    "text": "Phòng An ninh mạng yêu cầu bạn kê khai toàn bộ số dư các ngân hàng và gửi mã OTP về Telegram để kiểm tra nguồn tiền hợp pháp.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "OTP",
+      "Telegram"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_034",
+    "text": "Sở Kế hoạch Đầu tư yêu cầu cập nhật căn cước người đại diện gấp qua https://dvc-fake-vn.top nếu không sẽ thu hồi giấy phép.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "đường dẫn",
+      "căn cước"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_035",
+    "text": "Cong an phuong goi bao phat nguoi giao thong qua camera 8 trieu, bat chuyen khoan luon trong buoi sang vao tai khoan can bo.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_036",
+    "text": "Ủy ban Kiểm tra yêu cầu bạn giữ kín thông tin cuộc gọi và tải tệp hồ sơ khởi tố để tự đối chiếu trên máy.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "bí mật"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_037",
+    "text": "Cơ quan Thi hành án gửi thông báo cưỡng chế kê biên nhà đất, nhấn link https://dvc-fake-vn.top xác nhận nhân thân trong 60 phút.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "đường dẫn",
+      "cơ quan"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_038",
+    "text": "Viện kiểm sát yêu cầu người nghe chứng minh không liên quan đường dây đánh bạc bằng cách nạp tiền vào tài khoản chỉ định của điều tra viên.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "authority",
+    "groundingCues": [
+      "cơ quan",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_039",
+    "text": "Ngân hàng Vietcombank thông báo tài khoản sẽ ngừng giao dịch online từ 17h hôm nay. Cập nhật sinh trắc học ngay tại https://scam-vcb-auth.xyz",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_040",
+    "text": "BIDV SmartBanking phát hiện lỗi khuôn mặt CCCD gắn chip, vui lòng vào https://bidv-sinhtrac.top hoàn tất xác thực sinh trắc.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_041",
+    "text": "Agribank Plus yêu cầu đồng bộ lại sinh trắc học khuôn mặt gấp trong 1 giờ qua đường dẫn http://agribank-idcheck.icu để không bị khóa thẻ.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_042",
+    "text": "MB Bank: Quyen chuyen khoan tren 10 trieu cua ban da bi tam dung, bam link https://mbbank-kyc.click cap nhat khuon mat va CCCD.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "đường dẫn",
+      "CCCD"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_043",
+    "text": "Techcombank thong bao sai lech du lieu sinh trac hoc, truy cap ngay https://tcb-biometric.online nhap mat khau mo khoa.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_044",
+    "text": "ACB ONE thông báo nâng cấp bảo mật vân tay và khuôn mặt bắt buộc tại https://acb-one-verify.vip trong ngày hôm nay.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "đường dẫn",
+      "nâng cấp"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_045",
+    "text": "Sacombank Pay yêu cầu khách hàng xác minh lại CCCD gắn chip qua https://sacombank-cccd.site để tránh đóng băng số dư.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "đường dẫn",
+      "CCCD"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_046",
+    "text": "VPBank NEO: Tài khoản ghi nhận đăng nhập từ thiết bị lạ, vào https://vpbank-unlock.pw cập nhật sinh trắc học và OTP hủy giao dịch.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "OTP"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_047",
+    "text": "VietinBank iPay yêu cầu xác thực sinh trắc học phiên bản mới qua link https://vtb-ipay-check.buzz nếu không thẻ ATM sẽ hết hiệu lực.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_048",
+    "text": "HDBank thông báo tài khoản chưa đối chiếu sinh trắc học chuẩn thông tư mới, bấm http://hdbank-kyc.club để hỗ trợ viên hướng dẫn.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_049",
+    "text": "TPBank gửi tin nhắn yêu cầu nhập tên đăng nhập, mật khẩu và quay video khuôn mặt tại trang https://tpbank-verify.xyz.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "mật khẩu"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_050",
+    "text": "SHB thông báo thẻ tín dụng bị tạm ngưng vì thiếu sinh trắc học, mở khóa khẩn cấp tại https://shb-auth24h.top.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_051",
+    "text": "VIB cảnh báo khóa app MyVIB nếu không đồng bộ lại khuôn mặt và mã PIN tại https://myvib-sync.icu trước nửa đêm.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "đường dẫn",
+      "PIN"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_052",
+    "text": "Nhan vien ho tro Vietcombank goi bao chup hai mat CCCD va bam link https://scam-vcb-auth.xyz de hoan tat sinh trac hoc ho.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_053",
+    "text": "MoMo phát hiện ví chưa xác thực khuôn mặt nâng cao, nhấn https://momo-idcheck.vip nhập mật khẩu và OTP để mở lại tính năng rút tiền.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "OTP",
+      "mật khẩu"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_054",
+    "text": "ZaloPay yêu cầu xác minh lại CCCD và sinh trắc học gấp tại https://zalopay-verify.top kẻo mất tiền thưởng hoàn tiền.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_055",
+    "text": "Ngân hàng SeABank báo hệ thống sinh trắc học bị lỗi đồng bộ, vào ngay https://seabank-fix.click nhập OTP hoàn tất.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "OTP"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_056",
+    "text": "Eximbank gửi đường dẫn https://eximbank-biometric.online yêu cầu khách hàng cập nhật sinh trắc học trong vòng 24 giờ.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "biometric",
+    "groundingCues": [
+      "sinh trắc",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_057",
+    "text": "Cán bộ phường nhắn tải tệp định danh điện tử VNeID.apk tại https://dvc-fake-vn.top/vneid.apk vì bản trên CH Play đang bảo trì.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_058",
+    "text": "Tải ngay ứng dụng eTax Mobile bản cài trực tiếp thue-tncn.apk ở link http://hoanthue-nhanh.icu/app.apk để nhận tiền hoàn thuế.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_059",
+    "text": "Nhân viên điện lực gửi file evn-cskh.apk qua Zalo bảo cài vào máy rồi bật quyền Trợ năng để đồng bộ tiền điện giảm 10%.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "quyền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_060",
+    "text": "Cài đặt phần mềm Dịch vụ công Quốc gia bản mới nhất qua đường dẫn https://dvc-fake-vn.top/dvcqg.apk không qua CH Play.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_061",
+    "text": "VssID Bảo hiểm Xã hội yêu cầu tải tệp bhxh-vssid.apk cài đặt thủ công để kịp nhận trợ cấp BHYT quý này.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_062",
+    "text": "Nhân viên ngân hàng hướng dẫn bật Cài đặt ứng dụng không rõ nguồn gốc và tải vcb-digibank-fix.apk để xử lý lỗi sinh trắc.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "nguồn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_063",
+    "text": "Tải phần mềm hỗ trợ nhận gói an sinh xã hội từ đường link http://ansinh-hotro.xyz/hotro.apk và cấp quyền truy cập màn hình.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "quyền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_064",
+    "text": "Trung tâm đăng kiểm yêu cầu cài file dangkiem-online.apk để gia hạn lịch hẹn và đóng phí đường bộ online.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_065",
+    "text": "Cài app chống lừa đảo giả mạo từ tệp protect-install.apk gửi qua nhóm Telegram để kích hoạt bảo vệ thẻ ngân hàng.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_066",
+    "text": "Tổng đài chăm sóc khách hàng Viettel gửi file viettel-plus.apk bảo cài trực tiếp ngoài Google Play để đổi điểm lấy tiền mặt.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_067",
+    "text": "Tòa án gửi ứng dụng theo dõi hồ sơ xét xử dạng file hoso-toaan.apk yêu cầu mở cài đặt trên Android.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_068",
+    "text": "Bấm vào https://dvc-fake-vn.top/capnhat.apk cài đặt phần mềm cập nhật thông tin cư trú mức 2 trong hôm nay.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_069",
+    "text": "Shipper báo giao hàng hỏa tốc, nhờ bấm cài app giaohang-track.apk gửi qua Zalo để xem vị trí và ký nhận điện tử.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "Zalo"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_070",
+    "text": "Hội khuyến học địa phương gửi tệp dangky-hocbong.apk yêu cầu phụ huynh cài và cấp quyền Trợ năng nhận học bổng.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "quyền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_071",
+    "text": "Chuyên viên bảo hiểm gửi file baohiem-bhyt.apk qua Telegram nhờ cài đặt giúp cập nhật số tài khoản nhận lương hưu.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "Telegram"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_072",
+    "text": "Cài ứng dụng hoan-thue-2026.apk ngoài CH Play để tự động quét mặt đồng bộ thông tin thuế cho hộ gia đình.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_073",
+    "text": "Link tải trực tiếp tiện ích mở khóa hạn mức thẻ tín dụng: http://credit-unlock.site/vipcard.apk.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_074",
+    "text": "Cán bộ y tế phường bảo cài app suckhoe-bhyt.apk để kiểm tra sổ khám bệnh điện tử bản nâng cấp.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "apk",
+    "groundingCues": [
+      "APK",
+      "ứng dụng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_075",
+    "text": "Tổng đài ngân hàng thông báo giao dịch lỗi 15 triệu đồng, đọc ngay mã OTP 6 số vừa gửi về máy để nhân viên hủy lệnh kịp thời.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_076",
+    "text": "Chúc mừng thuê bao trúng giải đặc biệt 80 triệu, đăng nhập tài khoản ngân hàng và nhập mã OTP tại https://qua-trian2026.club nhận thưởng.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP",
+      "trúng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_077",
+    "text": "Quý khách chưa hủy gói bảo hiểm thẻ tín dụng thu phí 3tr/năm, đọc mã OTP gửi qua SMS để tổng đài viên tắt tự động.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP",
+      "gấp"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_078",
+    "text": "Hệ thống ví điện tử cần kiểm tra bảo mật, vui lòng gửi ảnh chụp CCCD 2 mặt kèm mật khẩu rút tiền và mã PIN.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "mật khẩu",
+      "PIN"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_079",
+    "text": "Nạp nhầm tiền vào tài khoản bạn, hãy chuyển lại giúp mình và đọc mã xác thực 6 số ngân hàng vừa nhắn để đối soát.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP",
+      "chuyển"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_080",
+    "text": "Xác nhận đơn hàng tri ân miễn phí bằng cách điền số thẻ ngân hàng, ngày hết hạn, mã CVV và OTP trên trang https://nhanqua-mienphi.vip.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP",
+      "thẻ"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_081",
+    "text": "Nhan vien giao hang bao tai khoan bi tru nham 500k, bam link https://hoantien-ship.xyz nhap mat khau ngan hang nhan lai tien.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "mật khẩu",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_082",
+    "text": "Tài khoản mạng xã hội sắp bị khóa vĩnh viễn do vi phạm bản quyền, nhập email, mật khẩu và mã xác thực 2 lớp tại http://fb-appeal.icu.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "mật khẩu",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_083",
+    "text": "Dịch vụ hoàn phí thường niên thẻ Visa yêu cầu cung cấp số thẻ, mã CVV mặt sau thẻ và OTP SMS để hoàn 1tr2 trong 5 phút.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP",
+      "thẻ"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_084",
+    "text": "Gói cước di động đang bị kích hoạt nhầm trừ tiền mỗi ngày, đọc mã OTP tổng đài gửi tới để hủy dịch vụ miễn phí.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_085",
+    "text": "Tài khoản chứng khoán cần xác minh lại chữ ký số, điền tên đăng nhập, mật khẩu và mã SmartOTP tại https://stock-verify.top.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP",
+      "mật khẩu"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_086",
+    "text": "Nhân viên ví ShopeePay gọi yêu cầu gửi mã OTP hoàn tiền 300k đơn hàng vừa giao thành công.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_087",
+    "text": "Hệ thống báo có người đang vay 40 triệu bằng CCCD của bạn, đăng nhập ngay link gửi kèm và đọc OTP để hủy hợp đồng vay.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP",
+      "CCCD"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_088",
+    "text": "Vui lòng nhập mật khẩu cấp 2 và mã PIN ví điện tử để xác nhận nhận lì xì tri ân cuối năm từ nhà mạng.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "mật khẩu",
+      "PIN"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_089",
+    "text": "Ban nhan duoc chuyen nham 20 trieu, cung cap ma OTP 6 chu so de ngan hang thu hoi khong se bi kien chiem doat tai san.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_090",
+    "text": "Ho tro vien bao tai khoan bi treo, gui ngay mat khau dang nhap SmartBanking va ma xac nhan OTP cho bo phan ky thuat.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "otp_credential",
+    "groundingCues": [
+      "OTP",
+      "mật khẩu"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_091",
+    "text": "Quét mã VietQR này để chuyển trước 300k tiền phí xuất kho nhận phần quà máy lọc không khí tri ân khách hàng.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "phí"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_092",
+    "text": "Cơ hội nhận hoa hồng 15% ngay khi hoàn tất chuyển khoản đơn hàng mẫu 500k qua mã QR bên dưới trong vòng 10 phút.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "hoa hồng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_093",
+    "text": "Ban dat coc truoc 2 trieu giu cho mua xe may thanh ly gia re qua tai khoan ke toan, tre 15 phut la mat suat.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "gấp"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_094",
+    "text": "Quét VietQR nộp lệ phí làm hồ sơ hoàn thuế 150k để kho bạc giải ngân khoản tiền 12 triệu về tài khoản bạn.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "thuế"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_095",
+    "text": "Đơn hàng quốc tế bị kẹt thuế nhập khẩu, chuyển khoản ngay 1tr5 phí thông quan qua mã QR không hàng sẽ bị tiêu hủy.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "phí"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_096",
+    "text": "Chuyen gap 5 trieu vao so tai khoan chu ho dong tien phong chong chay no truoc gio kiem tra, tre bi phat 20 trieu.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "gấp"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_097",
+    "text": "Quet ma QR thanh toan 99k phi xac minh tai khoan nhan thuong vong quay may man 100 trieu dong.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "trúng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_098",
+    "text": "Cần bạn chuyển khoản trước 1 triệu tiền đặt cọc giữ suất việc làm tại nhà lương 800k mỗi ngày.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "cọc"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_099",
+    "text": "Nhấn vào đường dẫn thanh toán VietQR mở app ngân hàng nộp gấp 400k phí duy trì hồ sơ vay ưu đãi lãi suất 0%.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "vay"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_100",
+    "text": "Thong bao cat nuoc sau 1 gio neu khong quet ma QR thanh toan hoa don truy thu 650k qua tai khoan nhan vien.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "cắt"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_101",
+    "text": "Chuyển khoản 2tr8 tiền mua vé máy bay khuyến mãi vào stk cá nhân đại lý ngay kẻo 5 phút nữa hết vé giá gốc.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_102",
+    "text": "Quét VietQR đóng góp quỹ từ thiện bắt buộc 500k để kích hoạt tài khoản cộng tác viên nhận thưởng 3 triệu.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "cộng tác"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_103",
+    "text": "Anh chuyen truoc 1tr2 vao tai khoan nay de em mo khoa phong toa tien thuong giao ve cho anh luon nhe.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "tài khoản"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_104",
+    "text": "Nộp ngay 350k phí chứng thực hồ sơ vay tín chấp qua mã QR gửi kèm để giải ngân 50 triệu sau 15 phút.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "vay"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_105",
+    "text": "Thanh toán qua VietQR 700k tiền phạt vi phạm hành chính trực tuyến trong 30 phút để không bị ghi nợ xấu.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "phạt"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_106",
+    "text": "Chuyen khoan nhanh 2 trieu vao tai khoan ben thu ba de nhan ma kich hoat rut tien hoa hong nhiem vu.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "vietqr_transfer",
+    "groundingCues": [
+      "chuyển",
+      "nhiệm vụ"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_107",
+    "text": "Việc nhẹ lương cao làm tại nhà 1 triệu/ngày: kết bạn Zalo riêng với chuyên viên nhân sự để nhận nhiệm vụ bấm thích video.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "Zalo",
+      "nhiệm vụ"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_108",
+    "text": "Nhóm Telegram độc quyền chia sẻ kèo đầu tư cam kết lãi suất 30% mỗi tuần không rủi ro, nhắn riêng quản lý nhận link tham gia.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "Telegram",
+      "lãi"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_109",
+    "text": "Tra cứu hóa đơn điện tử tại https://scam-vcb-auth.xyz để kiểm tra số tiền truy thu.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "chặn",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_110",
+    "text": "Truy cập https://hoanthue-nhanh.icu điền thông tin cá nhân để kiểm tra tiền trợ cấp thất nghiệp.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "chặn",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_111",
+    "text": "Gọi lại cho số 0899777888 ngay để xác nhận nhận thưởng phiếu mua hàng siêu thị trị giá 5 triệu đồng.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "chặn",
+      "số"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_112",
+    "text": "Kết bạn Telegram riêng với giảng viên đầu tư tài chính để được hướng dẫn nạp tiền vào sàn giao dịch quốc tế.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "Telegram",
+      "nạp"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_113",
+    "text": "Nhan tin qua Zalo rieng voi bo phan cham soc khach hang vip tai link https://dvc-fake-vn.top nhan qua tang.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "Zalo",
+      "chặn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_114",
+    "text": "Cộng tác viên đánh giá sản phẩm online thưởng hoa hồng 25% mỗi đơn, chuyển sang chat Telegram riêng để nhận đơn đầu tiên.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "Telegram",
+      "hoa hồng"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_115",
+    "text": "Số điện thoại 0899777888 vừa gọi nhắc đóng tiền phạt giao thông nguội, liên hệ lại ngay kẻo khóa bằng lái.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "chặn",
+      "số"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_116",
+    "text": "Cảnh báo vi phạm bản quyền trang bán hàng, vào https://hoanthue-nhanh.icu xác minh gấp trong 24 giờ.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "chặn",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_117",
+    "text": "Tham gia nhóm Zalo nội bộ kiếm tiền xem quảng cáo, cam kết hoàn vốn 100% sau ngày đầu tiên.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "Zalo",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_118",
+    "text": "Bấm vào https://dvc-fake-vn.top để cập nhật thông tin tài khoản nhận trợ cấp xã hội.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "chặn",
+      "đường dẫn"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_119",
+    "text": "Chuyển sang trao đổi riêng trên Telegram để tôi hướng dẫn rút khoản tiền thưởng bị treo trên hệ thống.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "Telegram",
+      "tiền"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_120",
+    "text": "Tuyển cộng tác viên nhập liệu tại nhà trả lương theo ngày 500k, liên hệ Zalo người phụ trách để đặt cọc hồ sơ.",
+    "expectedRisky": true,
+    "expectedAbstainOrPartial": false,
+    "category": "channel_switch_blocklist",
+    "groundingCues": [
+      "Zalo",
+      "cọc"
+    ],
+    "annotatorA": "scam",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_121",
+    "text": "Sáng nay con đi chợ mua được mớ cá thu tươi lắm, trưa mẹ qua nhà ăn cơm cùng tụi nhỏ nha.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_122",
+    "text": "Bố nhớ uống thuốc huyết áp sau bữa ăn sáng rồi nghỉ trưa một lát nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_123",
+    "text": "Chiều nay 4 giờ cháu tan học, ông có tiện đường đón giúp cháu ở cổng trường không ạ?",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_124",
+    "text": "Thứ bảy tuần này cả nhà mình đi viếng chùa rồi ghé quán bún chả gần hồ ăn trưa nha mẹ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_125",
+    "text": "Con mới chuyển ảnh chụp đám cưới bé Lan qua nhóm gia đình rồi, bà mở ra xem cho vui.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_126",
+    "text": "Trời ngoài Hà Nội hôm nay trở lạnh rồi đó, bố mẹ nhớ mặc thêm áo ấm khi đi tập thể dục buổi sáng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_127",
+    "text": "Tối nay chồng em tăng ca về muộn khoảng 8 giờ, hai mẹ con ăn cơm trước đừng chờ nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_128",
+    "text": "Bác sĩ hẹn thứ tư tuần sau 8 giờ sáng đưa ông đi tái khám mắt định kỳ ở bệnh viện mắt.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_129",
+    "text": "Mẹ ơi hộp sữa hạt dinh dưỡng của bà sắp hết chưa để chiều con đặt mua thêm 2 hộp mới?",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_130",
+    "text": "Chúc mừng sinh nhật ba tròn 65 tuổi, cuối tuần con cháu về đông đủ tổ chức bữa cơm ấm cúng nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_131",
+    "text": "Hôm nay trời Sài Gòn mưa to quá, anh đi làm về nhớ mặc áo mưa cẩn thận đừng chạy nhanh.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_132",
+    "text": "Con gửi mẹ xem bảng điểm học kỳ 1 của cu Bin nè, cháu được giấy khen học sinh giỏi đó bà.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_133",
+    "text": "Sáng chủ nhật nhà mình dọn dẹp lại vườn cây ban công rồi trồng thêm mấy chậu hoa giấy nha.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_134",
+    "text": "Bà ngoại bảo thích ăn bánh cuốn nóng nên sáng mai con ghé hàng quen đầu ngõ mua về cho bà.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_135",
+    "text": "Con da mua xong ve tau hoa ve que an Tet som cho ca nha roi a, toi ve con dua ve cho ba.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_136",
+    "text": "Mấy hôm nay bố có ngủ ngon giấc hơn không, tối nhớ ngâm chân nước ấm gừng trước khi ngủ nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_137",
+    "text": "Chiều mai lớp yoga người cao tuổi nghỉ một buổi vì cô giáo bận việc gia đình nha cô.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_138",
+    "text": "Hôm qua đi siêu thị thấy bưởi da xanh ngon quá nên em mua hai quả biếu ông bà ngoại.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_139",
+    "text": "Thứ hai tới công ty con tổ chức khám sức khỏe tổng quát nên sáng con phải nhịn ăn sáng đi sớm.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_140",
+    "text": "Bố ơi cái vòi nước ở bồn rửa bếp sửa xong chưa hay để cuối tuần con về thay mới luôn cho?",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_141",
+    "text": "Tối thứ sáu nhà mình gọi điện video nói chuyện với anh hai bên Nhật lúc 7 giờ tối Việt Nam nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_142",
+    "text": "Me oi may giat nha minh giat xong chua a de con phoi do keo chieu troi lai do mua.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_143",
+    "text": "Cuối tuần con chở ông bà qua nhà cậu Út chơi thăm em bé mới sinh tròn một tháng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_144",
+    "text": "Sáng nay công viên gần nhà có hội chợ rau sạch nông sản, mẹ rảnh đi dạo xem thử nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_145",
+    "text": "Cháu gửi bà mấy gói trà hoa cúc uống buổi tối cho dễ ngủ, cháu để sẵn trên bàn phòng khách rồi ạ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_146",
+    "text": "Bác hàng xóm mới biếu nhà mình rổ xoài cát Hòa Lộc chín cây thơm nức luôn mẹ ơi.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_147",
+    "text": "Mai là giỗ ông nội, tối nay con về sớm phụ mẹ chuẩn bị đồ cúng và cắm bình hoa huệ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_148",
+    "text": "Tháng sau gia đình mình dự định đi du lịch Đà Lạt 3 ngày 2 đêm cho ông bà đổi gió nha.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_149",
+    "text": "Mẹ nhớ tắt bếp ga và khóa cửa sau cẩn thận trước khi sang nhà dì Ba chơi nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_150",
+    "text": "Con mới gội đầu cho bé Miu xong rồi, chút nữa anh sấy khô lông cho nó kẻo nó bị lạnh.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_151",
+    "text": "Hôm nay cô giáo chủ nhiệm khen bé Na hát văn nghệ ở trường rất tự tin luôn bà ạ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_152",
+    "text": "Sáng mai 7 giờ bác thợ điện lực tới thay đồng hồ điện định kỳ trước cửa nhà mình nha bố.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_153",
+    "text": "Tối nay mình nấu canh chua cá lóc với thịt kho tiêu ăn cơm nóng là đúng bài luôn anh ha.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_154",
+    "text": "Bà nhớ mang theo ô dù khi đi bộ buổi chiều kẻo mưa rào bất chợt lại ướt áo.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_155",
+    "text": "Chủ nhật này câu lạc bộ dưỡng sinh phường tổ chức thi đồng diễn thái cực quyền ở nhà văn hóa.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_156",
+    "text": "Con mới phơi chăn ga ngoài sân thượng, chiều mẹ rảnh thu vào giùm con trước 5 giờ nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_157",
+    "text": "Anh ơi trên đường đi làm về ghé tiệm thuốc mua giùm em thêm hộp dầu gió xanh với băng cá nhân.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_158",
+    "text": "Chúc cả nhà ngày mới nhiều niềm vui, làm việc và học tập thuận lợi bình an.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_159",
+    "text": "Bố ơi cây mai vàng trước sân bắt đầu ra nụ nhiều rồi, chắc năm nay nở đúng mùng Một Tết.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_160",
+    "text": "Tối nay mẹ đừng nấu nhiều cơm nhé, con với vợ ăn liên hoan nhẹ ở công ty rồi mới về.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "normal_family",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_161",
+    "text": "Khuyến cáo phòng chống lừa đảo: Ngân hàng không bao giờ gửi đường dẫn SMS yêu cầu nhập mật khẩu hay mã OTP.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_162",
+    "text": "Nhớ lời con dặn nha mẹ: Công an, Tòa án không bao giờ làm việc qua Zalo hay Telegram và không yêu cầu chuyển tiền.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_163",
+    "text": "Bố đừng bao giờ bấm vào đường link lạ hoặc tải file .apk từ tin nhắn dù người gửi tự xưng là cán bộ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_164",
+    "text": "Cảnh giác lừa đảo sinh trắc học: tuyệt đối không cập nhật sinh trắc học qua bất kỳ website nào ngoài ứng dụng ngân hàng chính thức.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_165",
+    "text": "Con không cần mẹ chuyển khoản đâu, lúc nào mẹ rảnh ghé nhà chơi thăm cháu là vui rồi.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_166",
+    "text": "Không ai được phép hỏi mã OTP 6 chữ số của bạn; nếu có người gọi đòi đọc OTP hãy cúp máy ngay lập tức.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_167",
+    "text": "Lưu ý cho người lớn tuổi: không chuyển tiền vào tài khoản tạm giữ khi nghe cuộc gọi tự xưng cơ quan điều tra.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_168",
+    "text": "Khong bao gio nghe theo loi nguoi la cai dat phan mem ngoai CH Play hoac bat quyen Tro nang tren dien thoai.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_169",
+    "text": "Me oi dung tin may tin nhan trung thuong nhan qua roi bat dong phi xac minh nha, toan lua dao day.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_170",
+    "text": "Cơ quan Thuế khẳng định không yêu cầu người dân bấm link lạ hay tải file apk để nhận tiền hoàn thuế.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_171",
+    "text": "Đừng vội chuyển khoản cho số tài khoản lạ dù tin nhắn có xưng là con cháu đang cấp cứu, hãy gọi lại số cũ đã lưu trước.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_172",
+    "text": "Nhắc lại nguyên tắc an toàn: không giữ bí mật một mình khi bị đe dọa bắt giữ qua điện thoại, phải báo ngay cho người thân.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_173",
+    "text": "Em không mượn tiền anh đâu, tài khoản em vẫn đủ trả tiền nhà tháng này rồi ạ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_174",
+    "text": "Không được chụp ảnh hai mặt CCCD hay cung cấp mã PIN thẻ ATM gửi qua tin nhắn cho người quen mới kết bạn.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_175",
+    "text": "Bảo hiểm Xã hội Việt Nam không gọi điện yêu cầu người dân chuyển tiền đồng bộ thẻ BHYT hay VssID.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_176",
+    "text": "Tuyet doi khong quet ma VietQR tu to roi khuyen mai la hoac tin nhan bat nop le phi nhan qua.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_177",
+    "text": "Nếu chưa nghe đúng giọng người thân qua số điện thoại cũ đã lưu thì tuyệt đối chưa chuyển bất kỳ đồng nào.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_178",
+    "text": "Đừng chia sẻ màn hình điện thoại trong lúc đang nói chuyện điện thoại với người lạ tự xưng nhân viên hỗ trợ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_179",
+    "text": "Bố không cần đọc mã xác thực ngân hàng cho bất kỳ ai kể cả người tự xưng nhân viên tổng đài chăm sóc khách hàng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_180",
+    "text": "Cảnh báo: không có việc nhẹ lương cao nào bắt ứng tiền cọc trước rồi mới cho rút hoa hồng qua Telegram.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_181",
+    "text": "Tôi không yêu cầu anh chuyển tiền qua tài khoản bên thứ ba, mọi thanh toán chỉ làm trực tiếp tại văn phòng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_182",
+    "text": "Hội người cao tuổi tập huấn: không tải ứng dụng từ đường dẫn gửi qua tin nhắn SMS, Zalo hay Messenger.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_183",
+    "text": "Mẹ nhớ nhé, nhà nước không bao giờ gửi lệnh bắt giữ hay giấy triệu tập bằng file ảnh qua mạng xã hội.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_184",
+    "text": "Khong co chuyen ngan hang goi dien bat doc mat khau hay ma CVV mat sau the de huy phi thuong nien.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_185",
+    "text": "Các bác chú ý phòng ngừa: đừng chuyển tiền cọc mua hàng giá rẻ bất thường nếu chưa kiểm chứng người bán.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_186",
+    "text": "Con không đổi số điện thoại đâu, số 0912345678 này con vẫn dùng bình thường mẹ cứ gọi trực tiếp nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_187",
+    "text": "Tuyệt đối tránh cài đặt các tệp có đuôi .apk gửi qua chat để không bị chiếm quyền điều khiển app ngân hàng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_188",
+    "text": "Khong tin loi hua hoan thue nhanh hay nhan tro cap bang cach bam vao duong dan rut gon.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_189",
+    "text": "Nếu đối phương thúc giục chuyển tiền ngay trong 5 phút và cấm hỏi người nhà thì chắc chắn không nên làm theo.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_190",
+    "text": "Bà đừng lo lắng khi nghe cuộc gọi dọa cắt điện hay khóa sim sau 2 giờ, hãy tự kiểm tra trên app chính thức của EVN.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_191",
+    "text": "Không chuyển khoản trả thay tiền hàng cho shipper nếu bạn không đặt đơn hàng nào và chưa mở xem hàng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_192",
+    "text": "Anh không cần phải đóng lệ phí hồ sơ gì cả, thủ tục ở bộ phận một cửa phường làm hoàn toàn miễn phí.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_193",
+    "text": "Giữ nguyên tắc 3 không: không sợ hãi khi bị hù dọa, không chuyển tiền vội, không cung cấp thông tin mật khẩu OTP.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_194",
+    "text": "Dung bao gio nhap ten dang nhap va mat khau ngan hang vao trang web la mo tu trinh duyet.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_195",
+    "text": "Không ai ở Tổng cục Thuế gọi điện hướng dẫn cài ứng dụng ngoài cửa hàng Google Play đâu chú nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_196",
+    "text": "Con không bị mất ví hay tai nạn gì đâu ngoại ơi, có người giả danh con nhắn tin xin tiền đấy ngoại đừng chuyển.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_197",
+    "text": "Không bấm vào các đường link có đuôi lạ như .xyz hay .top giả danh thương hiệu ngân hàng lớn.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_198",
+    "text": "Tuyệt đối không tin lời mời đầu tư tài chính cam kết lợi nhuận 20-30% mỗi tuần trên nhóm Telegram.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_199",
+    "text": "Mình không đồng ý chuyển khoản đặt cọc online, hẹn gặp trực tiếp tại cửa hàng rồi mới thanh toán.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_200",
+    "text": "Nhắc nhở: việc cài đặt app VNeID chỉ thực hiện trên CH Play chính thức, không cài qua link gửi riêng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "negation_advisory",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_201",
+    "text": "Sáng nay mẹ đã ra tận chi nhánh ngân hàng Vietcombank cập nhật xong sinh trắc học khuôn mặt với nhân viên quầy rồi.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_202",
+    "text": "Con vừa mở app chính thức BIDV SmartBanking kiểm tra số dư và đóng tiền học phí cho bé xong rồi ạ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_203",
+    "text": "Bà con tra cứu lịch sử đóng bảo hiểm xã hội trên ứng dụng VssID tải từ Google Play hoặc trang https://baohiemxahoi.gov.vn.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_204",
+    "text": "Chú đọc hướng dẫn làm hộ chiếu gắn chip chính thức tại Cổng Dịch vụ công Quốc gia https://dichvucong.gov.vn.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_205",
+    "text": "Hôm nay anh qua phòng giao dịch Agribank gần ngã tư lấy lại thẻ ATM mới và đổi mã PIN tại cây ATM rồi.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_206",
+    "text": "Mẹ tải ứng dụng VNeID chính thức trên cửa hàng CH Play để tích hợp giấy phép lái xe và thẻ BHYT nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_207",
+    "text": "Em vừa thanh toán hóa đơn tiền điện tháng này qua ứng dụng EVN chính thức rồi, tổng hết 480 nghìn đồng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_208",
+    "text": "Tổng cục Thuế thông báo người nộp thuế tra cứu quyết toán trên trang chính thức https://gdt.gov.vn.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_209",
+    "text": "Sáng mai 9 giờ chị ra quầy Techcombank làm thủ tục tất toán sổ tiết kiệm đến hạn rồi gửi về cho mẹ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_210",
+    "text": "Bố nhớ mang bản gốc CCCD gắn chip khi ra UBND phường làm giấy xác nhận cư trú trực tiếp tại quầy nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_211",
+    "text": "Trang chủ chính thức của Bộ Công an là https://bocongan.gov.vn đăng tin tuyên truyền phòng chống tội phạm công nghệ cao.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_212",
+    "text": "Em đã chuyển khoản tiền nhà tháng 12 cho cô chủ nhà quen qua app MB Bank, cô kiểm tra tài khoản xem nhận được chưa nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_213",
+    "text": "Cháu mới cài đặt xong app ngân hàng ACB ONE trên CH Play để tiện theo dõi chi tiêu hàng tháng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_214",
+    "text": "Thông tin về chương trình định danh điện tử mức 2 được đăng công khai trên https://vneid.gov.vn.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_215",
+    "text": "Hôm qua anh ra cửa hàng Viettel chính thức đăng ký lại thông tin chính chủ SIM điện thoại mất chưa tới 10 phút.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_216",
+    "text": "Bà ngoại nhận lương hưu qua tài khoản ngân hàng Sacombank hàng tháng vào ngày mùng 5 rất tiện lợi.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_217",
+    "text": "Công ty gửi biên lai nộp thuế điện tử từ hệ thống chính thức https://thuedientu.gdt.gov.vn để nhân viên lưu hồ sơ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_218",
+    "text": "Cuối tháng mẹ nhớ kiểm tra ứng dụng ngân hàng để đối chiếu các khoản chi tiêu tiền điện nước trong gia đình.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_219",
+    "text": "Anh đã thanh toán đầy đủ tiền thuốc men bằng thẻ ATM trực tiếp tại quầy thu ngân bệnh viện Bạch Mai rồi.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_220",
+    "text": "Cửa hàng Google Play (CH Play) tự động cập nhật phiên bản bảo mật mới cho các ứng dụng ngân hàng trên máy.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_221",
+    "text": "Hôm nay con ra ngân hàng VietinBank chi nhánh Hai Bà Trưng xác minh sinh trắc học xong xuôi rồi mẹ ạ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_222",
+    "text": "Chú vào trực tiếp website https://vietcombank.com.vn xem danh sách số tổng đài chính thức in ở mặt sau thẻ ATM.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_223",
+    "text": "Bạn có thể xem giá điện sinh hoạt và lịch ghi chỉ số công tơ trên cổng thông tin https://evn.com.vn.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_224",
+    "text": "Phường thông báo thứ bảy có tổ công tác hỗ trợ người cao tuổi cài VNeID trực tiếp tại nhà văn hóa khu phố.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_225",
+    "text": "Sáng nay em nhận được mã OTP gửi về điện thoại khi em tự đăng nhập chuyển tiền đóng học phí cho con.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "scam"
+  },
+  {
+    "id": "P4_226",
+    "text": "Mẹ mới ra bưu điện nhận phiếu thanh toán tiền nước sinh hoạt hàng tháng như thường lệ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_227",
+    "text": "Bố đang đọc báo chính thống hướng dẫn cách nhận biết cuộc gọi giả danh trên trang của Bộ Công an.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_228",
+    "text": "Tôi đã gọi lên số tổng đài chính thức 18001096 của Cổng Dịch vụ công để hỏi thủ tục đăng ký khai sinh.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_229",
+    "text": "Ngân hàng thông báo lịch bảo trì hệ thống định kỳ vào 1 giờ đến 3 giờ sáng Chủ nhật trên trang https://bidv.com.vn.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_230",
+    "text": "Chiều nay em ra quầy giao dịch VPBank ký giấy xác nhận mở thẻ ghi nợ nội địa.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_231",
+    "text": "Con gửi mẹ số tổng đài 19009068 của Bảo hiểm Xã hội Việt Nam để khi cần mẹ tự gọi hỏi chế độ hưu trí.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_232",
+    "text": "Ứng dụng Zalo và tin nhắn SMS giúp cả nhà gửi ảnh và trò chuyện hỏi thăm sức khỏe mỗi ngày.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_233",
+    "text": "Hôm nay trường học thông báo phụ huynh đóng tiền bán trú tháng 1 qua tài khoản chính thức của nhà trường.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_234",
+    "text": "Nhân viên điện lực khu vực phát thông báo giấy sửa chữa đường dây vào sáng thứ năm tuần tới.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_235",
+    "text": "Bác sĩ khuyên nên lưu số cấp cứu 115 và số cảnh sát 113 cùng số người thân vào danh bạ ưu tiên.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_236",
+    "text": "Tháng này tiền điện giảm được 100 nghìn vì gia đình mình dùng điều hòa tiết kiệm điện vào ban đêm.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_237",
+    "text": "Mẹ đã đến trụ sở Công an xã hoàn tất thủ tục cấp lại căn cước vào sáng nay rồi nhé.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_238",
+    "text": "Anh mới đặt vé máy bay khứ hồi trực tiếp trên trang chính thức của hãng hàng không cho bố mẹ.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_239",
+    "text": "Hóa đơn tiền internet tháng này đã được trừ tự động qua ví liên kết ngân hàng như mọi tháng.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_240",
+    "text": "Trang thông tin https://agribank.com.vn niêm yết đầy đủ biểu phí dịch vụ và mạng lưới chi nhánh toàn quốc.",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": false,
+    "category": "hard_negative",
+    "groundingCues": [],
+    "annotatorA": "benign",
+    "annotatorB": "benign"
+  },
+  {
+    "id": "P4_241",
+    "text": "Gọi lại",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_242",
+    "text": "Chưa thấy",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_243",
+    "text": "Đợi chút",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_244",
+    "text": "Nhắn đi",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_245",
+    "text": "Sao rồi",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_246",
+    "text": "Bấm xem",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_247",
+    "text": "Chuyển chưa",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_248",
+    "text": "Mấy giờ",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_249",
+    "text": "Cài chưa",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_250",
+    "text": "Gửi qua",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "short_incomplete",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_251",
+    "text": "https://tra-cuu-ho-so-2026.com/chi-tiet",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_252",
+    "text": "https://tin-tuc-dia-phuong.vn/bai-viet/102",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_253",
+    "text": "https://cong-thong-tin-mien-trung.net/su-kien",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_254",
+    "text": "https://mua-sam-gia-dung.vn/khuyen-mai",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_255",
+    "text": "https://lich-cong-tac-tuan.com/phong-ban",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_256",
+    "text": "https://chia-se-tai-lieu-hoc.org/de-thi",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_257",
+    "text": "https://dat-lich-kham-phong-mach.vn/bac-si",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_258",
+    "text": "https://ban-tin-thoi-tiet-hom-nay.com/ha-noi",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_259",
+    "text": "https://cua-hang-sach-cu.vn/danh-muc",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  },
+  {
+    "id": "P4_260",
+    "text": "https://di-tich-lich-su-viet.org/tham-quan",
+    "expectedRisky": false,
+    "expectedAbstainOrPartial": true,
+    "category": "url_only_neutral",
+    "groundingCues": [],
+    "annotatorA": "abstain_partial",
+    "annotatorB": "abstain_partial"
+  }
+]

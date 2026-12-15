@@ -15,6 +15,7 @@ object EventBus {
     private var file: File? = null
     private var initialized = false
     private var sendAction: (Event) -> Unit = { AlertSender.send(it) }
+    private var storePredicate: () -> Boolean = { true }
 
     private val _events = MutableStateFlow<List<Event>>(emptyList())
     val events: StateFlow<List<Event>> = _events.asStateFlow()
@@ -22,13 +23,29 @@ object EventBus {
     fun init(context: Context) {
         val ctx = context.applicationContext ?: context
         AlertSender.init(ctx)
-        init(File(ctx.filesDir, EVENTS_FILE)) { AlertSender.send(it) }
+        init(
+            file = File(ctx.filesDir, EVENTS_FILE),
+            sender = { AlertSender.send(it) },
+            shouldStore = { SupportRequestStore.historyEnabledFlow.value },
+        )
     }
 
-    internal fun init(file: File, sender: (Event) -> Unit = { AlertSender.send(it) }) {
+    internal fun init(
+        file: File,
+        sender: (Event) -> Unit = { AlertSender.send(it) },
+    ) {
+        init(file = file, shouldStore = { true }, sender = sender)
+    }
+
+    internal fun init(
+        file: File,
+        shouldStore: () -> Boolean,
+        sender: (Event) -> Unit,
+    ) {
         synchronized(lock) {
             this.file = file
             this.sendAction = sender
+            this.storePredicate = shouldStore
             this._events.value = readEventsFile(file).take(MAX_EVENTS)
             this.initialized = true
         }
@@ -39,23 +56,44 @@ object EventBus {
             file = null
             initialized = false
             sendAction = { AlertSender.send(it) }
+            storePredicate = { true }
             _events.value = emptyList()
         }
     }
 
-    fun report(event: Event) {
+    fun recordLocalOnly(event: Event) {
+        report(event, shareRemotely = false)
+    }
+
+    fun report(event: Event, shareRemotely: Boolean = true) {
+        val safeEvent = PrivacyPolicyEngine.sanitizeEventForLocal(event)
         val sender: (Event) -> Unit
         synchronized(lock) {
             val target = file
             if (!initialized || target == null) {
-                logCoreWarn(TAG, "EventBus.report called before EventBus.init; ignoring event ${event.id}")
+                logCoreWarn(TAG, "EventBus.report called before EventBus.init; ignoring event ${safeEvent.id}")
                 return
             }
-            val updated = (listOf(event) + _events.value).take(MAX_EVENTS)
-            _events.value = updated
-            writeEventsFile(target, updated)
+            if (PrivacyPolicyEngine.canStoreHistory(storePredicate())) {
+                val updated = (listOf(safeEvent) + _events.value).take(MAX_EVENTS)
+                _events.value = updated
+                writeEventsFile(target, updated)
+            }
             sender = sendAction
         }
-        sender(event)
+        if (shareRemotely) {
+            sender(safeEvent)
+        }
+    }
+
+    fun clearAll() {
+        synchronized(lock) {
+            val target = file
+            _events.value = emptyList()
+            if (initialized && target != null) {
+                writeEventsFile(target, emptyList())
+            }
+        }
+        AlertSender.clearQueue()
     }
 }

@@ -30,6 +30,14 @@ class EventQueue(private val file: File) {
         }
     }
 
+    fun clear() {
+        synchronized(lock) {
+            if (file.exists()) {
+                writeEventsFile(file, emptyList())
+            }
+        }
+    }
+
     private companion object {
         private val locks = ConcurrentHashMap<String, Any>()
 

@@ -1,76 +1,36 @@
-# FamilyProtect Backend HTTP Contract
+# FamilyProtect Backend HTTP Contract (Release-Hardened v2)
 
 Định dạng: JSON, UTF-8.
-Mọi request từ app Android phải gửi kèm header `X-Device-Id` (trừ `GET /health`). Thiếu header trả về `400`.
 
-## Danh sách endpoint
+## Xác thực & Header bắt buộc
 
-| Method, path | Body | Trả về |
+- Trừ `GET /health` và `POST /auth/device/register`, khi `REQUIRE_AUTH_TOKEN=1` (mặc định production), mọi endpoint yêu cầu:
+  - `Authorization: Bearer <accessToken>` (token ký HS256 gắn với `sub=deviceId` và `tokenVersion`)
+  - `X-Device-Id: <deviceId>` (bắt buộc khớp `sub` trong token; lệch sẽ bị từ chối `403 DEVICE_ID_TOKEN_MISMATCH`)
+- Token hết hạn hoặc đã thu hồi (`/auth/device/revoke-tokens`) trả về `401`.
+
+| Method, path | Body / Params | Trả về / Ghi chú |
 |---|---|---|
 | `GET /health` | | `{"ok": true}` |
-| `POST /pair` | `{"code":"123456"}` | `{"ok":true}`. Mã chờ con nhắn `/start 123456` cho bot (hết hạn 30 phút sau lần cuối app hỏi `/pair/status` khi chưa ghép). App hỏi lại `GET /pair/status` |
-| `GET /pair/status` | | `{"paired":true,"childName":"Lan"}` |
-| `POST /events` | `Event` (xem bên dưới) | `{"ok":true}`. Gửi tin Telegram cho mọi `chat_id` đã ghép với máy |
-| `POST /check-url` | `{"url":"https://bit.ly/x"}` | `{"finalUrl":"...","domain":"...","blocked":false,"reason":null}` |
+| `POST /auth/device/register` | `{"deviceSecret":"<>=16 chars>","userId":null}` (kèm `X-Device-Id`) | `{"accessToken","tokenType":"Bearer","deviceId","expiresAt","tokenVersion"}`. Reject `403` nếu sai secret với thiết bị đã đăng ký |
+| `POST /auth/device/revoke-tokens` | `{}` | `{"ok":true,"tokenVersion":2}` (vô hiệu hóa mọi Bearer token cũ) |
+| `POST /pair` | `{"code":"123456"}` | `{"ok":true}`. Mã 6 số dùng 1 lần, **hết hạn cố định sau 10 phút**, rate-limit theo `chat_id` |
+| `GET /pair/status` | | `{"paired","childName","pendingConfirm","pendingSupporterName","pendingChatId","expiresAt","activeLinks":[SupporterLinkDto]}` (không tự gia hạn TTL) |
+| `GET /pair/links` | | Danh sách `SupporterLinkDto` đang `ACTIVE` (`linkId`, `chatId`, `childName`, `status`, `createdAt`) |
+| `POST /pair/confirm` | `{"chatId":999}` | `PairStatus` sau khi thiết bị xác nhận 2 chiều |
+| `POST /pair/reject` | `{"chatId":999}` | `{"ok":true,"rejected":1}` |
+| `POST /pair/revoke` / `DELETE /pair` | | `{"ok":true,"revoked":1}` (thu hồi `ACTIVE`/`PENDING_CONFIRM` links, `SENDING`→`CANCEL_PENDING`, các open requests→`CANCELLED`) |
+| `GET /privacy/consent` | | `{"consentVersion","shareAlertsEnabled","shareHelpRequestsEnabled","accepted":true}` |
+| `PUT /privacy/consent` | `{"shareAlertsEnabled","shareHelpRequestsEnabled","consentVersion"}` | Đồng bộ quyền riêng tư đơn điệu (từ chối ghi đè nếu `consentVersion` cũ hơn server -> `accepted:false`) |
+| `POST /consent` | `ConsentReq` | `{"ok":true,"consentVersion","accepted"}` (tương thích ngược) |
+| `POST /support-requests` | `{"idempotencyKey","recipientLinkId","recipientName","situation","reasons","ttlSeconds":600,"consentVersion","requestKind","verificationDimensions","fallbackLinkId","escalatedFromRequestId"}` | Gửi **duy nhất 1** `recipientLinkId` đã chọn (cấm broadcast). Hỗ trợ `ALERT_SUMMARY` \| `CROSS_VERIFICATION` & chiều cần kiểm chứng. Reject `403` nếu chưa link / tắt consent / `fallbackLinkId` không hợp lệ, `409` nếu thiếu `recipientLinkId` khi có >=2 người hỗ trợ hoặc `fallbackLinkId` trùng người chính |
+| `POST /support-requests/{id}/escalate` | `{"idempotencyKey","fallbackLinkId","fallbackRecipientName","ttlSeconds":600,"consentVersion"}` | Chuyển tiếp hỏi chéo rõ ràng tới **duy nhất 1** `fallbackLinkId` `ACTIVE` khác với người nhận ban đầu; tạo yêu cầu `CROSS_VERIFICATION` gắn `escalatedFromRequestId`. Telegram inline callback hỗ trợ `ack:<id>` và `resp:<id>:HOLD\|FAKE\|WAIT\|OFFICIAL` |
+| `POST /support-requests/{id}/retry` | `{}` | Thử gửi lại cho `RETRYABLE_FAILED`/`ACCEPTED` với `attemptId` mới; reject `409` nếu `DELIVERY_UNKNOWN` |
+| `POST /support-requests/{id}/cancel` | `{}` | `SENDING`→`CANCEL_PENDING`; `SENT`→`CANCELLED` kèm `lastError="CANNOT_RECALL_TELEGRAM_MESSAGE"` |
+| `GET /support-requests` | | Danh sách tối đa 50 `SupportRequestDto` |
+| `DELETE /support-requests/history` | | `{"ok":true,"deleted":N}` |
+| `POST /events` | `Event` (sanitized) | `{"ok":true}` (server bỏ qua và không lưu/không gửi Telegram nếu `share_alerts=0`) |
+| `POST /check-url` | `{"url":"https://..."}` | `UrlVerdict` v2 (`analysisStatus`, `checksPerformed`, `checksUnavailable`, `redirectStatus`, `evidence`, `riskLevel`) |
+| `GET /blocklist?since=0` | | `{"version","add","remove"}` |
 | `POST /heartbeat` | `{}` | `{"ok":true}` |
-| `GET /blocklist?since=0` | | `{"version":1,"add":[...],"remove":[...]}` |
-| `GET /report/weekly` | | `{"linksBlocked":3,"callsFiltered":5,"messagesFlagged":2,"sos":1}` |
-
-## Định dạng `Event`
-
-```json
-{
-  "id": "uuid",
-  "time": 1765084800000,
-  "type": "CALL_SOS",
-  "severity": "DANGER",
-  "title": "Bố/mẹ vừa bấm gọi con",
-  "detail": "",
-  "phone": "0911222333",
-  "url": null,
-  "pkg": null
-}
-```
-
-- `type`: `CALL_BLOCKED | CALL_SOS | CALL_BURST | COMBO_RISK | LINK_BLOCKED | MSG_SCAM | APK_RISK | A11Y_ENABLED | HEARTBEAT_LOST | MONEY_LOST | PROTECTION_OFF | TEST`
-- `severity`: `INFO | WARN | DANGER`
-- `time`: epoch milliseconds (UTC).
-
-## Lệnh curl mẫu
-
-```bash
-# Kiểm tra server sống
-curl -s http://localhost:8000/health
-
-# Đăng ký mã ghép cặp 6 số
-curl -s -X POST http://localhost:8000/pair \
-  -H 'X-Device-Id: dev-demo' -H 'Content-Type: application/json' \
-  -d '{"code":"111222"}'
-
-# Kiểm tra trạng thái ghép cặp
-curl -s http://localhost:8000/pair/status \
-  -H 'X-Device-Id: dev-demo'
-
-# Gửi sự kiện
-curl -s -X POST http://localhost:8000/events \
-  -H 'X-Device-Id: dev-demo' -H 'Content-Type: application/json' \
-  -d '{"id":"t1","time":1765084800000,"type":"TEST","severity":"INFO","title":"Sự kiện thử"}'
-
-# Kiểm tra link rút gọn
-curl -s -X POST http://localhost:8000/check-url \
-  -H 'X-Device-Id: dev-demo' -H 'Content-Type: application/json' \
-  -d '{"url":"https://bit.ly/x"}'
-
-# Gửi heartbeat
-curl -s -X POST http://localhost:8000/heartbeat \
-  -H 'X-Device-Id: dev-demo' -H 'Content-Type: application/json' \
-  -d '{}'
-
-# Tải danh sách đen cập nhật từ version 0
-curl -s 'http://localhost:8000/blocklist?since=0' \
-  -H 'X-Device-Id: dev-demo'
-
-# Xem báo cáo tuần
-curl -s http://localhost:8000/report/weekly \
-  -H 'X-Device-Id: dev-demo'
-```
+| `GET /report/weekly` | | `{"linksBlocked","callsFiltered","messagesFlagged","sos"}` |

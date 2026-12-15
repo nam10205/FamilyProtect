@@ -43,4 +43,15 @@ class CallSequencerTest {
         advanceTimeBy(60_000)
         assertEquals(emptyList<String>(), dialed)
     }
+
+    @Test
+    fun cancelStopsDialingSecondContact() = runTest {
+        val dialed = mutableListOf<String>()
+        val sequencer = CallSequencer(this, dialed::add, callEnded = { true })
+        sequencer.start(listOf(lan, minh))
+        advanceTimeBy(5_000)
+        sequencer.cancel()
+        advanceTimeBy(30_000)
+        assertEquals(listOf("0912345678"), dialed)
+    }
 }

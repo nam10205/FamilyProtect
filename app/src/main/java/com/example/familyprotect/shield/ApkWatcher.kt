@@ -19,6 +19,8 @@ import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Screens
 import com.example.familyprotect.core.Severity
 import com.example.familyprotect.core.event
+import com.example.familyprotect.core.risk.RiskSessionManager
+import com.example.familyprotect.core.risk.SessionDecision
 import com.example.familyprotect.ui.Screen
 
 /**
@@ -69,12 +71,25 @@ class ApkWatcher : BroadcastReceiver() {
         if (!deduper.shouldReport(pkg)) return
 
         val label = info.applicationInfo?.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
-        EventBus.report(
+        val sessionDecision = RiskSessionManager.onRiskyApkInstalled(
+            pkg = pkg,
+            label = label,
+            enabled = ProtectionPrefs.apkCheck.value,
+        )
+        EventBus.recordLocalOnly(
             event(
                 type = EventType.APK_RISK,
                 severity = Severity.DANGER,
-                title = "Ứng dụng nguy hiểm vừa được cài: $label",
-                detail = reasons.joinToString(),
+                title = if (sessionDecision is SessionDecision.InterveneLocal) {
+                    "Cài $label trong lúc đang có cuộc gọi/cảnh báo lạ"
+                } else {
+                    "Ứng dụng ngoài CH Play cần chú ý: $label"
+                },
+                detail = if (sessionDecision is SessionDecision.InterveneLocal) {
+                    sessionDecision.explanationLinesVi.joinToString(" · ")
+                } else {
+                    reasons.joinToString()
+                },
                 pkg = pkg,
             ),
         )
@@ -127,7 +142,7 @@ class ApkWatcher : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(ctx, ALERT_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fp)
             .setContentTitle("Cảnh báo ứng dụng nguy hiểm: $label")
             .setContentText("Ứng dụng ngoài CH Play xin quyền: $reasonsText")
             .setPriority(NotificationCompat.PRIORITY_HIGH)

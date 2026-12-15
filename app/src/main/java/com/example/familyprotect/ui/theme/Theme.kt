@@ -8,12 +8,16 @@ private val Scheme = lightColorScheme(
     primary = Fp.Brand,
     onPrimary = Fp.White,
     secondary = Fp.BrandDark,
+    secondaryContainer = Fp.BrandTint,
+    onSecondaryContainer = Fp.BrandDark,
     background = Fp.Bg,
     onBackground = Fp.Ink,
-    surface = Fp.White,
+    surface = Fp.Paper,
     onSurface = Fp.Ink,
-    surfaceContainerHigh = Fp.White,
-    error = Fp.Brand,
+    surfaceContainerHigh = Fp.BgDeep,
+    outline = Fp.LineStrong,
+    error = Fp.Danger,
+    onError = Fp.White,
 )
 
 @Composable

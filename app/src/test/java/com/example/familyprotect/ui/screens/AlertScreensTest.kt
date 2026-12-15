@@ -34,7 +34,15 @@ class AlertScreensTest {
     fun dontPaySubtitleHonorsContactAndDemoFallback() {
         assertEquals(
             "Minh sẽ gọi lại ngay. Số 0283 456 7890 đã bị chặn trong 24 giờ.",
-            dontPaySubtitle(phone = null, firstContactName = "Lan", vi = true),
+            dontPaySubtitle(phone = null, firstContactName = "Lan", vi = true, demoMode = true),
+        )
+        assertEquals(
+            "Đã gọi cho Lan. Luôn kiểm tra kỹ với người thân trước khi chuyển tiền.",
+            dontPaySubtitle(phone = null, firstContactName = "Lan", vi = true, demoMode = false),
+        )
+        assertEquals(
+            "Luôn kiểm tra kỹ với người thân trước khi chuyển tiền.",
+            dontPaySubtitle(phone = null, firstContactName = null, vi = true, demoMode = false),
         )
         assertEquals(
             "Đã gọi cho Lan. Số 02834567890 đã bị chặn trong 24 giờ.",
@@ -58,7 +66,7 @@ class AlertScreensTest {
 
         val linkPaired = linkBlockedRowState(isReal = true, paired = true, childName = "Lan", vi = true)
         assertEquals("Đã báo cho Lan qua Telegram", linkPaired.text)
-        assertEquals(TileTone.Info, linkPaired.tone)
+        assertEquals(TileTone.Ok, linkPaired.tone)
 
         val linkDemo = linkBlockedRowState(isReal = false, paired = false, childName = "Lan", vi = true)
         assertEquals("Đã gửi thông báo cho Minh lúc 09:12", linkDemo.text)

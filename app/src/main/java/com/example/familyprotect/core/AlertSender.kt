@@ -23,14 +23,30 @@ object AlertSender {
         queue = EventQueue(File(ctx.filesDir, SendWorker.QUEUE_FILE))
     }
 
+    fun pendingCount(): Int = queue?.peekAll()?.size ?: 0
+
+    fun clearQueue() {
+        queue?.clear()
+    }
+
     fun send(event: Event) {
+        if (!PrivacyPolicyEngine.canShareAlert(
+                paired = FamilyStore.paired,
+                shareAlertsEnabled = FamilyStore.shareAlertsEnabled,
+                pendingServerRevoke = FamilyStore.pendingServerRevoke,
+                consentSyncPending = FamilyStore.consentSyncPending,
+            )
+        ) {
+            return
+        }
         val ctx = appContext
         val q = queue
         if (ctx == null || q == null) {
             logCoreWarn(TAG, "AlertSender not initialized; dropping event ${event.id}")
             return
         }
-        q.add(event)
+        val safeEvent = PrivacyPolicyEngine.sanitizeEventForSharing(event)
+        q.add(safeEvent)
         runCatching {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)

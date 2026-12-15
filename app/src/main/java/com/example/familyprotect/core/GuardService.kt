@@ -20,6 +20,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -41,24 +42,49 @@ internal suspend fun runHeartbeatLoopWhenPaired(
 
 class GuardService : LifecycleService() {
     private var heartbeatObserverJob: Job? = null
+    private var revokeObserverJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         ensureForeground()
         startHeartbeatObserver()
+        startRevokeObserver()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         ensureForeground()
         startHeartbeatObserver()
+        startRevokeObserver()
         return START_STICKY
     }
 
     private fun startHeartbeatObserver() {
         if (heartbeatObserverJob?.isActive == true) return
+        val canHeartbeatFlow = combine(
+            FamilyStore.pairedFlow,
+            FamilyStore.shareAlertsEnabledFlow,
+            FamilyStore.pendingServerRevokeFlow,
+        ) { paired, shareAlerts, pendingRevoke ->
+            paired && shareAlerts && !pendingRevoke
+        }
         heartbeatObserverJob = lifecycleScope.launch {
-            runHeartbeatLoopWhenPaired(FamilyStore.pairedFlow)
+            runHeartbeatLoopWhenPaired(canHeartbeatFlow)
+        }
+    }
+
+    private fun startRevokeObserver() {
+        if (revokeObserverJob?.isActive == true) return
+        revokeObserverJob = lifecycleScope.launch {
+            FamilyStore.pendingServerRevokeFlow.collectLatest { pending ->
+                while (pending && currentCoroutineContext().isActive && FamilyStore.pendingServerRevoke) {
+                    if (runCatching { Backend.revokePair() }.getOrDefault(false)) {
+                        FamilyStore.confirmServerRevoked()
+                        break
+                    }
+                    delay(15_000L)
+                }
+            }
         }
     }
 
@@ -97,7 +123,7 @@ class GuardService : LifecycleService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fp)
             .setContentTitle("FamilyProtect")
             .setContentText("FamilyProtect đang bảo vệ")
             .setOngoing(true)

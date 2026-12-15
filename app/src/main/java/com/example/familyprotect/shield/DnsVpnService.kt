@@ -277,7 +277,7 @@ class DnsVpnService : VpnService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, GUARD_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fp)
             .setContentTitle("FamilyProtect")
             .setContentText("Đang chặn trang web lừa đảo")
             .setOngoing(true)
@@ -301,7 +301,7 @@ class DnsVpnService : VpnService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fp)
             .setContentTitle("Đã chặn trang lừa đảo")
             .setContentText("Đã chặn truy cập tới $domain")
             .setPriority(NotificationCompat.PRIORITY_HIGH)

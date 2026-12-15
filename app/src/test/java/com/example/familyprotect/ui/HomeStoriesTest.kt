@@ -135,7 +135,11 @@ class HomeStoriesTest {
                 timePhrase = "15:53 hôm nay",
                 type = EventType.MSG_SCAM,
                 severity = Severity.DANGER,
-                target = null,
+                target = Screen.Link to mapOf(
+                    "kind" to "msg",
+                    "url" to "https://evil-bank.vn",
+                    "domain" to "evil-bank.vn",
+                ),
             ),
             burstAndApkAndOther[0],
         )

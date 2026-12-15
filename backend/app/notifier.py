@@ -1,15 +1,36 @@
 import logging
 import sqlite3
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from enum import Enum
 from typing import Protocol
 
 import httpx
 
+from app import privacy
 from app.models import Event, EventType, Severity
 
 logger = logging.getLogger(__name__)
 
 VN_TZ = timezone(timedelta(hours=7))
+
+
+class DeliveryOutcome(str, Enum):
+    DELIVERED = "DELIVERED"
+    RETRYABLE_ERROR = "RETRYABLE_ERROR"
+    PERMANENT_ERROR = "PERMANENT_ERROR"
+    TIMEOUT_UNKNOWN = "TIMEOUT_UNKNOWN"
+    MISCONFIGURED = "MISCONFIGURED"
+
+
+@dataclass(frozen=True)
+class DeliveryResult:
+    outcome: DeliveryOutcome
+    target_chat_id: int
+    provider_message_id: str | None = None
+    error_code: str | None = None
+    error_detail: str | None = None
+
 
 SEVERITY_ICON = {
     Severity.DANGER: "🔴",
@@ -34,27 +55,100 @@ EVENT_ADVICE = {
 
 
 class Notifier(Protocol):
-    async def send(self, chat_id: int, text: str) -> None:
+    async def send(
+        self,
+        chat_id: int,
+        text: str,
+        reply_markup: dict | None = None,
+    ) -> DeliveryResult | bool | None:
         ...
 
 
 class TelegramNotifier:
-    """Send alert messages to Telegram chats via Bot API."""
+    """Send alert messages to Telegram chats via Bot API with structured delivery verification."""
 
-    def __init__(self, token: str):
+    def __init__(self, token: str, http_client: httpx.AsyncClient | None = None):
         self.token = token.strip()
+        self._http_client = http_client
 
-    async def send(self, chat_id: int, text: str) -> None:
+    async def send(
+        self,
+        chat_id: int,
+        text: str,
+        reply_markup: dict | None = None,
+    ) -> DeliveryResult:
         if not self.token:
             logger.warning("TELEGRAM_BOT_TOKEN is empty; skipping Telegram send to chat_id=%s", chat_id)
-            return
+            return DeliveryResult(
+                outcome=DeliveryOutcome.MISCONFIGURED,
+                target_chat_id=chat_id,
+                error_code="MISSING_BOT_TOKEN",
+                error_detail="TELEGRAM_BOT_TOKEN is not configured",
+            )
         url = f"https://api.telegram.org/bot{self.token}/sendMessage"
+        payload: dict[str, object] = {"chat_id": chat_id, "text": text}
+        if reply_markup is not None:
+            payload["reply_markup"] = reply_markup
         try:
-            async with httpx.AsyncClient(timeout=5) as client:
-                resp = await client.post(url, json={"chat_id": chat_id, "text": text})
-                resp.raise_for_status()
+            if self._http_client is not None:
+                resp = await self._http_client.post(url, json=payload)
+            else:
+                async with httpx.AsyncClient(timeout=5) as client:
+                    resp = await client.post(url, json=payload)
+
+            if resp.status_code == 200:
+                body = resp.json()
+                if body.get("ok") is True and isinstance(body.get("result"), dict) and "message_id" in body["result"]:
+                    return DeliveryResult(
+                        outcome=DeliveryOutcome.DELIVERED,
+                        target_chat_id=chat_id,
+                        provider_message_id=str(body["result"]["message_id"]),
+                    )
+                return DeliveryResult(
+                    outcome=DeliveryOutcome.PERMANENT_ERROR,
+                    target_chat_id=chat_id,
+                    error_code="TELEGRAM_NOT_OK",
+                    error_detail=str(body.get("description") or "Telegram returned ok=false"),
+                )
+
+            if resp.status_code == 429 or 500 <= resp.status_code < 600:
+                return DeliveryResult(
+                    outcome=DeliveryOutcome.RETRYABLE_ERROR,
+                    target_chat_id=chat_id,
+                    error_code=f"HTTP_{resp.status_code}",
+                    error_detail=f"Telegram transient HTTP {resp.status_code}",
+                )
+
+            return DeliveryResult(
+                outcome=DeliveryOutcome.PERMANENT_ERROR,
+                target_chat_id=chat_id,
+                error_code=f"HTTP_{resp.status_code}",
+                error_detail=f"Telegram rejected request HTTP {resp.status_code}",
+            )
+        except httpx.TimeoutException as exc:
+            logger.warning("Telegram timeout sending to chat_id=%s: %s", chat_id, exc)
+            return DeliveryResult(
+                outcome=DeliveryOutcome.TIMEOUT_UNKNOWN,
+                target_chat_id=chat_id,
+                error_code="PROVIDER_TIMEOUT",
+                error_detail="Timed out waiting for Telegram confirmation; message status unknown",
+            )
+        except (httpx.ConnectError, httpx.NetworkError) as exc:
+            logger.warning("Telegram network error for chat_id=%s: %s", chat_id, exc)
+            return DeliveryResult(
+                outcome=DeliveryOutcome.RETRYABLE_ERROR,
+                target_chat_id=chat_id,
+                error_code="NETWORK_ERROR",
+                error_detail=type(exc).__name__,
+            )
         except Exception as exc:
-            logger.warning("Failed to send Telegram message to chat_id=%s: %s", chat_id, exc)
+            logger.warning("Unexpected error sending Telegram to chat_id=%s: %s", chat_id, exc)
+            return DeliveryResult(
+                outcome=DeliveryOutcome.PERMANENT_ERROR,
+                target_chat_id=chat_id,
+                error_code="SEND_EXCEPTION",
+                error_detail=type(exc).__name__,
+            )
 
 
 def format_event(e: Event) -> str:
@@ -83,17 +177,27 @@ async def notify_device(
     notifier: Notifier | None,
     device_id: str,
     event: Event,
-) -> None:
-    """Forward an event to every Telegram chat linked to the device."""
+) -> list[DeliveryResult]:
+    """Forward a sanitized event to linked Telegram chats when sharing consent is enabled."""
     if notifier is None:
-        return
-    rows = conn.execute("SELECT chat_id FROM links WHERE device_id = ?", (device_id,)).fetchall()
+        return []
+    share_alerts, _ = privacy.get_device_consent(conn, device_id)
+    if not share_alerts:
+        return []
+    rows = conn.execute(
+        "SELECT chat_id FROM links WHERE device_id = ? AND COALESCE(status, 'ACTIVE') = 'ACTIVE'",
+        (device_id,),
+    ).fetchall()
     if not rows:
-        return
-    text = format_event(event)
+        return []
+    text = format_event(privacy.sanitize_event(event))
+    results: list[DeliveryResult] = []
     for row in rows:
-        chat_id = row["chat_id"]
+        chat_id = int(row["chat_id"])
         try:
-            await notifier.send(chat_id, text)
+            res = await notifier.send(chat_id, text)
+            if isinstance(res, DeliveryResult):
+                results.append(res)
         except Exception as exc:
             logger.warning("Notifier error for chat_id=%s: %s", chat_id, exc)
+    return results

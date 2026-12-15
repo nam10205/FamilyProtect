@@ -13,10 +13,13 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.familyprotect.MainActivity
 import com.example.familyprotect.R
+import com.example.familyprotect.call.CallNotifications
 import com.example.familyprotect.core.Backend
 import com.example.familyprotect.core.Blocklist
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.Phones
+import com.example.familyprotect.core.PrivacyPolicyEngine
 import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Risk
 import com.example.familyprotect.core.Screens
@@ -24,6 +27,12 @@ import com.example.familyprotect.core.Services
 import com.example.familyprotect.core.Severity
 import com.example.familyprotect.core.UrlVerdict
 import com.example.familyprotect.core.event
+import com.example.familyprotect.core.risk.ContextualSignal
+import com.example.familyprotect.core.risk.ContextualSignalKind
+import com.example.familyprotect.core.risk.RiskSessionManager
+import com.example.familyprotect.core.risk.SessionDecision
+import com.example.familyprotect.core.risk.VietnameseRiskEngine
+import com.example.familyprotect.ui.CheckLevel
 import com.example.familyprotect.ui.Screen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,18 +92,72 @@ class NotifScanner : NotificationListenerService() {
                     expandShortUrl = Backend::checkUrl,
                     enabled = ProtectionPrefs.webBlock.value,
                 )
-                if (risk.score >= SCAM_THRESHOLD) {
+                val engineEval = VietnameseRiskEngine.evaluate(combined, Services.blocklist, vi = true)
+                val hasBlocklistHit = "blocklisted" in risk.matched
+                val suppressedByNegation = engineEval.level == CheckLevel.NO_KNOWN_SIGN && !hasBlocklistHit
+
+                if (!suppressedByNegation && (risk.score >= SCAM_THRESHOLD || engineEval.level == CheckLevel.HIGH_RISK)) {
                     val appName = appDisplayName(pkg)
-                    EventBus.report(
+                    val allReasons = (engineEval.reasons + risk.matched).distinct().take(3)
+                    val safeSummary = PrivacyPolicyEngine.redactSensitiveText(
+                        engineEval.headline.ifBlank { "Dấu hiệu lừa đảo từ $appName" },
+                        maxLen = 100,
+                    )
+                    val hasOtpOrTransfer = engineEval.reasons.any { "OTP" in it || "chuyển tiền" in it || "mật khẩu" in it } ||
+                        "otp" in combined.lowercase() ||
+                        "chuyển" in combined.lowercase()
+
+                    val effectiveRisk = if (risk.score >= SCAM_THRESHOLD) {
+                        risk
+                    } else {
+                        Risk(
+                            score = 80,
+                            matched = allReasons,
+                            urls = (risk.urls + engineEval.extractedUrls).distinct(),
+                        )
+                    }
+
+                    // Local-first notification alert & activity log (never auto-share passive notif contents)
+                    EventBus.recordLocalOnly(
                         event(
                             type = EventType.MSG_SCAM,
                             severity = Severity.DANGER,
-                            title = "Tin nhắn lừa đảo trong $appName",
-                            detail = risk.matched.joinToString(),
-                            url = risk.urls.firstOrNull(),
+                            title = "Tin nhắn nghi ngờ lừa đảo trong $appName",
+                            detail = allReasons.joinToString(" · "),
+                            url = PrivacyPolicyEngine.sanitizeDomainOnly(effectiveRisk.urls.firstOrNull()),
                         ),
                     )
-                    postScamAlertNotification(appName, risk.urls.firstOrNull())
+
+                    val sessionDecision = RiskSessionManager.onNotificationSignal(
+                        signal = ContextualSignal(
+                            kind = ContextualSignalKind.SCAM_NOTIFICATION,
+                            summary = safeSummary,
+                            sourceApp = appName,
+                            phoneHint = title.takeIf { it.any(Char::isDigit) },
+                            hasGroundedRisk = true,
+                            hasOtpOrTransferCue = hasOtpOrTransfer,
+                        ),
+                        enabled = ProtectionPrefs.webBlock.value,
+                    )
+                    if (sessionDecision is SessionDecision.InterveneLocal) {
+                        EventBus.recordLocalOnly(
+                            event(
+                                type = EventType.COMBO_RISK,
+                                severity = Severity.DANGER,
+                                title = "Đang gọi số lạ kèm tin nhắn đáng ngờ ($appName)",
+                                detail = sessionDecision.explanationLinesVi.joinToString(" · "),
+                                phone = sessionDecision.phone,
+                            ),
+                        )
+                        CallNotifications.showComboRiskAlert(
+                            this@NotifScanner,
+                            sessionDecision.phone,
+                            "tin nhắn từ $appName",
+                            "",
+                        )
+                    }
+
+                    postScamAlertNotification(appName, effectiveRisk)
                 }
             }.onFailure {
                 Log.w(TAG, "Failed to scan notification: ${it.message}")
@@ -113,7 +176,7 @@ class NotifScanner : NotificationListenerService() {
         true
     }
 
-    private fun postScamAlertNotification(appName: String, url: String?) {
+    private fun postScamAlertNotification(appName: String, risk: Risk) {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             manager.getNotificationChannel(ALERT_CHANNEL_ID) == null
@@ -126,31 +189,50 @@ class NotifScanner : NotificationListenerService() {
                 ),
             )
         }
-        val domain = url?.let { Domains.fromUrl(it) }
+        val url = risk.urls.firstOrNull()
+        val domain = url?.let { Domains.fromUrl(it) }.orEmpty()
+        val reasons = risk.matched.joinToString(",")
+        val args = Bundle().apply {
+            putString("kind", "msg")
+            putString("app", appName)
+            putString("domain", domain)
+            putString("url", url.orEmpty())
+            putString("reasons", reasons)
+        }
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            if (domain != null) {
-                putExtra(Screens.EXTRA_SCREEN, Screen.Link.name)
-                putExtra(Screens.EXTRA_ARGS, Bundle().apply { putString("domain", domain) })
-            } else {
-                putExtra(Screens.EXTRA_SCREEN, Screen.Activity.name)
-            }
+            putExtra(Screens.EXTRA_SCREEN, Screen.Link.name)
+            putExtra(Screens.EXTRA_ARGS, args)
         }
         val pi = PendingIntent.getActivity(
             this,
-            (appName + (url ?: "")).hashCode(),
+            (appName + (url ?: "") + reasons).hashCode(),
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fp)
             .setContentTitle("Cảnh báo tin nhắn lừa đảo")
-            .setContentText("Phát hiện dấu hiệu lừa đảo trong $appName")
+            .setContentText("Phát hiện dấu hiệu lừa đảo trong $appName — Bấm để xem và hỏi con")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(pi)
+            .setFullScreenIntent(pi, true)
             .build()
         manager.notify(ALERT_NOTIF_BASE + (appName.hashCode() and 0x7FFF), notification)
+        Screens.open(
+            this,
+            Screen.Link,
+            mapOf(
+                "kind" to "msg",
+                "app" to appName,
+                "domain" to domain,
+                "url" to url.orEmpty(),
+                "reasons" to reasons,
+            ),
+        )
     }
 
     companion object {

@@ -12,8 +12,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -28,6 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.familyprotect.core.FamilyStore
+import com.example.familyprotect.core.Services
+import com.example.familyprotect.core.risk.RiskSessionManager
+import com.example.familyprotect.core.verification.VerificationScenario
+import com.example.familyprotect.core.verification.VerificationSource
 import com.example.familyprotect.ui.*
 import com.example.familyprotect.ui.theme.Fp
 import com.example.familyprotect.ui.theme.FpType
@@ -236,6 +243,10 @@ fun BrowserScreen(state: AppState) {
 
 @Composable
 fun BankScreen(state: AppState) {
+    if (state.args["real"] == "1" && !state.demoMode) {
+        RealBankRiskScreen(state)
+        return
+    }
     var secs by remember { mutableIntStateOf(349) }
     var amount by remember { mutableStateOf("") }
     var risk by remember { mutableStateOf(false) }
@@ -283,6 +294,122 @@ fun BankScreen(state: AppState) {
             }
         }
         BankRiskCard(state, risk) { risk = false }
+    }
+}
+
+@Composable
+private fun RealBankRiskScreen(state: AppState) {
+    val bank = state.args["bank"]?.takeIf { it.isNotBlank() } ?: tr("ứng dụng ngân hàng", "a banking app")
+    val phone = state.args["phone"]?.takeIf { it.isNotBlank() } ?: tr("Số lạ", "Unknown number")
+    val sessionId = state.args["sessionId"]
+    val sessionReasons = state.args["reasons"]
+        ?.split("\n")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        .orEmpty()
+    val secretQuestion by FamilyStore.secretQuestionFlow.collectAsState()
+    val contacts by FamilyStore.contacts.collectAsState()
+    val paired by FamilyStore.pairedFlow.collectAsState()
+    val childName = contacts.firstOrNull()?.name ?: tr("người thân", "family")
+    var whyExpanded by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize().background(Fp.Bg)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            EmergencyHero(
+                kicker = tr("Tạm dừng để kiểm tra", "Pause and check"),
+                headline = tr("Bạn đang nghe số lạ và mở $bank", "Unknown call active while opening $bank"),
+                why = tr(
+                    "Đừng chuyển tiền hay đọc OTP lúc này. Hãy nhờ người thân kiểm tra cùng bạn trước.",
+                    "Do not transfer money or share OTPs right now. Ask family to help you check first.",
+                ),
+                icon = FpIcons.Bank,
+            )
+
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
+                val mainActionLabel = if (paired || state.demoMode) {
+                    tr("Nhờ $childName giúp ngay", "Ask $childName for help")
+                } else {
+                    tr("Kiểm tra ngay", "Check now")
+                }
+                val helpTitle = tr("Đang mở $bank khi nghe cuộc gọi số lạ $phone.", "Opened $bank during call with unknown number $phone.")
+                val helpReasons = sessionReasons.ifEmpty {
+                    listOf(tr("Cần gọi kiểm tra trước khi chuyển tiền", "Check before sending money"))
+                }
+
+                FpButton(
+                    text = mainActionLabel,
+                    onClick = {
+                        if (paired || state.demoMode) {
+                            state.openSupportPreview(helpTitle, helpReasons)
+                        } else {
+                            state.openAdaptiveVerify(
+                                rawInput = "$helpTitle ${sessionReasons.joinToString(". ")}",
+                                scenarioOverride = VerificationScenario.BANK_BIOMETRIC_OR_CREDENTIAL,
+                                source = VerificationSource.BANK_SESSION_ALERT,
+                            )
+                        }
+                    },
+                    tone = Tone.Danger,
+                    icon = if (paired || state.demoMode) FpIcons.Send else FpIcons.ShieldOk,
+                    big = true,
+                )
+                Spacer(Modifier.height(10.dp))
+                FpButton(
+                    text = tr("Tôi muốn tự kiểm tra", "I'll check it myself"),
+                    onClick = {
+                        state.openAdaptiveVerify(
+                            rawInput = "$helpTitle ${sessionReasons.joinToString(". ")}",
+                            scenarioOverride = VerificationScenario.BANK_BIOMETRIC_OR_CREDENTIAL,
+                            source = VerificationSource.BANK_SESSION_ALERT,
+                        )
+                    },
+                    tone = Tone.Outline,
+                    icon = FpIcons.Phone,
+                )
+
+                Spacer(Modifier.height(18.dp))
+                Divider()
+                CollapsibleDisclosure(
+                    title = tr("Vì sao có cảnh báo này?", "Why am I seeing this warning?"),
+                    expanded = whyExpanded,
+                    onToggle = { whyExpanded = !whyExpanded },
+                ) {
+                    Text(
+                        tr(
+                            "Số $phone đang gọi không nằm trong danh bạ. Kẻ lừa đảo thường thúc ép mở app ngân hàng và thao tác ngay trong cuộc gọi.",
+                            "Number $phone is not in your contacts. Scammers often push victims to open banking apps during a call.",
+                        ),
+                        style = FpType.Small,
+                        color = Fp.Ink2,
+                    )
+                    sessionReasons.take(3).forEach { reason ->
+                        Text("• $reason", style = FpType.Small, color = Fp.Ink)
+                    }
+                    if (secretQuestion.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        CrossVerifyCard(question = secretQuestion)
+                    }
+                    Text(
+                        tr(
+                            "Cảnh báo chỉ chạy trên máy của bạn và chỉ gửi tóm tắt khi bạn chủ động bấm Nhờ giúp.",
+                            "Alerts run locally on this device and only share a summary if you tap Ask for help.",
+                        ),
+                        style = FpType.Small,
+                        color = Fp.Ink2,
+                    )
+                }
+            }
+        }
+        Foot {
+            FpButton(
+                tr("Tôi biết người gọi (Đóng)", "I know this caller (Dismiss)"),
+                onClick = {
+                    RiskSessionManager.dismissSession(sessionId)
+                    state.go(Screen.Home)
+                },
+                tone = Tone.Neutral,
+            )
+        }
     }
 }
 

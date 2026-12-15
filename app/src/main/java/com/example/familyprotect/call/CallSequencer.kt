@@ -35,4 +35,9 @@ class CallSequencer(
             }
         }
     }
+
+    fun cancel() {
+        activeJob?.cancel()
+        activeJob = null
+    }
 }

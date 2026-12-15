@@ -16,13 +16,19 @@ import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.example.familyprotect.core.DeviceContacts
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
 import com.example.familyprotect.core.FamilyStore
 import com.example.familyprotect.core.Phones
 import com.example.familyprotect.core.ProtectionPrefs
+import com.example.familyprotect.core.Screens
 import com.example.familyprotect.core.Severity
 import com.example.familyprotect.core.event
+import com.example.familyprotect.core.risk.AdaptiveInterventionEngine
+import com.example.familyprotect.core.risk.RiskSessionManager
+import com.example.familyprotect.core.risk.SessionDecision
+import com.example.familyprotect.ui.Screen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,10 +65,6 @@ object CallMonitor {
     private var callStateCallback: Any? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var comboJob: Job? = null
-    private val comboRule = ComboRule(
-        minSeconds = { FamilyStore.comboMinSeconds },
-        isEnabled = { ProtectionPrefs.bankGuard.value },
-    )
 
     private val _state = MutableStateFlow<CallState?>(null)
     val state: StateFlow<CallState?> = _state.asStateFlow()
@@ -203,7 +205,16 @@ object CallMonitor {
                     if (unknown) {
                         shouldShowBubble = shouldShowUnknownCallOverlay(unknown, ProtectionPrefs.callFilter.value)
                         bubblePhone = phone
-                        comboJob = startComboLoop()
+                        val session = RiskSessionManager.onUnknownCallStarted(
+                            phone = phone,
+                            nowMs = startedAt,
+                            enabled = ProtectionPrefs.bankGuard.value || ProtectionPrefs.callFilter.value,
+                        )
+                        comboJob = if (session != null && ProtectionPrefs.bankGuard.value) {
+                            startSessionMonitorLoop(session.startedAt)
+                        } else {
+                            null
+                        }
                     } else {
                         comboJob = null
                     }
@@ -214,8 +225,11 @@ object CallMonitor {
                     lastCallState = callState
                     wasRinging = false
                     lastIncoming = null
-                    comboJob?.cancel()
-                    comboJob = null
+                    val endDecision = RiskSessionManager.onCallEnded()
+                    if (endDecision is SessionDecision.StopMonitoring) {
+                        comboJob?.cancel()
+                        comboJob = null
+                    }
                     _state.value = null
                     if (prev != TelephonyManager.CALL_STATE_IDLE) {
                         shouldHideAll = true
@@ -233,26 +247,61 @@ object CallMonitor {
         }
     }
 
-    private fun startComboLoop(): Job = scope.launch {
+    private fun startSessionMonitorLoop(sessionStartedAt: Long): Job = scope.launch {
         while (isActive) {
-            delay(COMBO_CHECK_INTERVAL_MS)
-            val current = _state.value ?: break
-            if (!current.active || !current.unknown) break
+            val pollWaitMs = RiskSessionManager.recommendedPollIntervalMs(FamilyStore.comboMinSeconds)
+            if (pollWaitMs <= 0L) break
+            delay(pollWaitMs)
 
-            val apps = appsSince(current.startedAt)
-            val match = comboRule.checkMatch(current, apps, System.currentTimeMillis())
-            if (match != null) {
-                val (pkg, label) = match
-                EventBus.report(
-                    event(
-                        type = EventType.COMBO_RISK,
-                        severity = Severity.DANGER,
-                        title = "Bố/mẹ đang nghe số lạ và mở $label",
-                        phone = current.phone,
-                        pkg = pkg,
-                    ),
+            val apps = appsSince(sessionStartedAt)
+            when (
+                val decision = RiskSessionManager.onForegroundAppsObserved(
+                    resumedPkgs = apps,
+                    minCallSeconds = FamilyStore.comboMinSeconds,
+                    bankGuardEnabled = ProtectionPrefs.bankGuard.value,
                 )
-                break
+            ) {
+                is SessionDecision.StopMonitoring -> break
+                SessionDecision.NoAction -> Unit
+                is SessionDecision.InterveneLocal -> {
+                    val label = decision.appLabel ?: "Ngân hàng"
+                    val pkg = decision.packageName ?: ""
+                    val title = decision.explanationLinesVi.firstOrNull()
+                        ?: "Phát hiện đang nghe số lạ và mở $label"
+                    // Strictly local intervention — never upload banking app usage automatically
+                    EventBus.recordLocalOnly(
+                        event(
+                            type = EventType.COMBO_RISK,
+                            severity = Severity.DANGER,
+                            title = title,
+                            detail = decision.explanationLinesVi.joinToString(" · "),
+                            phone = decision.phone,
+                            pkg = pkg.ifEmpty { null },
+                        ),
+                    )
+                    val policyDecision = AdaptiveInterventionEngine.decideForSession(
+                        sessionDecision = decision,
+                        hasTrustedContacts = FamilyStore.contacts.value.isNotEmpty(),
+                        hasActiveSupporter = FamilyStore.paired,
+                    )
+                    appCtx?.let { ctx ->
+                        CallNotifications.showComboRiskAlert(ctx, decision.phone, label, pkg)
+                        Screens.open(
+                            ctx,
+                            Screen.Bank,
+                            mapOf(
+                                "real" to "1",
+                                "sessionId" to decision.sessionId,
+                                "phone" to (decision.phone ?: ""),
+                                "bank" to label,
+                                "pkg" to pkg,
+                                "reasons" to decision.explanationLinesVi.joinToString("\n"),
+                                "interventionAction" to policyDecision.action.name,
+                            ),
+                        )
+                    }
+                    break
+                }
             }
         }
     }
@@ -262,7 +311,9 @@ object CallMonitor {
 
     private fun isUnknown(phone: String?): Boolean {
         val norm = phone?.let(Phones::normalize).orEmpty()
-        return norm.isEmpty() || !FamilyStore.isWhitelisted(norm)
+        if (norm.isEmpty()) return true
+        if (FamilyStore.isWhitelisted(norm)) return false
+        return appCtx?.let { DeviceContacts.isSavedContact(it, norm) } != true
     }
 
     private fun hasUsageAccess(ctx: Context): Boolean {

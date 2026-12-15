@@ -3,6 +3,7 @@ package com.example.familyprotect.call
 import android.os.Build
 import android.telecom.Call
 import android.telecom.CallScreeningService
+import com.example.familyprotect.core.DeviceContacts
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
 import com.example.familyprotect.core.FamilyStore
@@ -26,7 +27,7 @@ class ScreeningService : CallScreeningService() {
         CallMonitor.lastIncoming = phone
 
         val decider = ScreeningDecider(
-            isWhitelisted = FamilyStore::isWhitelisted,
+            isWhitelisted = { FamilyStore.isWhitelisted(it) || DeviceContacts.isSavedContact(this, it) },
             isBlocked = Services.blocklist::isPhoneBlocked,
             isTempBlocked = FamilyStore::isTempBlocked,
             isEnabled = { ProtectionPrefs.callFilter.value },

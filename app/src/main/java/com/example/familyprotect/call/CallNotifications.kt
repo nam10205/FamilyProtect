@@ -26,11 +26,14 @@ object CallNotifications {
     const val CHANNEL_OVERLAY = "call_overlay"
     const val NOTIF_ID_OVERLAY = 2001
     const val NOTIF_ID_CALL_ALERT = 2002
+    const val NOTIF_ID_COMBO_ALERT = 2003
 
     private const val REQ_FULLSCREEN_INCOMING = 2101
     private const val REQ_ACTION_INCOMING = 2102
     private const val REQ_TAP_INCALL = 2103
     private const val REQ_ACTION_ACTIVE = 2104
+    private const val REQ_FULLSCREEN_COMBO = 2105
+    private const val REQ_ACTION_COMBO = 2106
 
     fun ensureChannels(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -72,7 +75,7 @@ object CallNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(ctx, CHANNEL_OVERLAY)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fp)
             .setContentTitle("FamilyProtect")
             .setContentText(text)
             .setOngoing(true)
@@ -108,7 +111,7 @@ object CallNotifications {
         }
 
         val notification = NotificationCompat.Builder(ctx, CHANNEL_CALL)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fp)
             .setContentTitle("Cuộc gọi từ số lạ")
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -156,7 +159,7 @@ object CallNotifications {
         }
 
         val notification = NotificationCompat.Builder(ctx, CHANNEL_CALL)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_fp)
             .setContentTitle("Đang nghe cuộc gọi từ số lạ")
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -172,6 +175,60 @@ object CallNotifications {
             NotificationManagerCompat.from(ctx).notify(NOTIF_ID_CALL_ALERT, notification)
         }.onFailure {
             Log.w(TAG, "Failed to post ongoing call notification", it)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun showComboRiskAlert(ctx: Context, phone: String?, bankLabel: String, pkg: String) {
+        ensureChannels(ctx)
+        if (!canPostNotifications(ctx)) {
+            Log.w(TAG, "POST_NOTIFICATIONS missing; cannot show combo risk alert")
+            return
+        }
+
+        val args = Bundle().apply {
+            putString("real", "1")
+            putString("phone", phone.orEmpty())
+            putString("bank", bankLabel)
+            putString("pkg", pkg)
+        }
+        val fullScreenIntent = Intent(ctx, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(Screens.EXTRA_SCREEN, Screen.Bank.name)
+            putExtra(Screens.EXTRA_ARGS, args)
+        }
+        val fullScreenPi = PendingIntent.getActivity(
+            ctx,
+            REQ_FULLSCREEN_COMBO,
+            fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val actionPi = sosActionPendingIntent(
+            ctx = ctx,
+            requestCode = REQ_ACTION_COMBO,
+            phone = phone,
+            isRinging = false,
+        )
+        val text = "Đang gọi số lạ mà mở $bankLabel — Tuyệt đối không chuyển tiền hay đọc OTP."
+
+        val notification = NotificationCompat.Builder(ctx, CHANNEL_CALL)
+            .setSmallIcon(R.drawable.ic_stat_fp)
+            .setContentTitle("Cảnh báo nguy cơ cao")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setContentIntent(fullScreenPi)
+            .setFullScreenIntent(fullScreenPi, true)
+            .addAction(0, "TẮT & GỌI CON", actionPi)
+            .build()
+
+        runCatching {
+            NotificationManagerCompat.from(ctx).notify(NOTIF_ID_COMBO_ALERT, notification)
+        }.onFailure {
+            Log.w(TAG, "Failed to post combo risk notification", it)
         }
     }
 
