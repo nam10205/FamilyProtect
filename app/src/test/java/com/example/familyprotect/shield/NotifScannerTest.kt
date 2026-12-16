@@ -141,4 +141,14 @@ class NotifScannerTest {
         assertTrue(DnsVpnService.shouldBlockDomain("vneid-gov.com", webBlockEnabled = true) { true })
         assertFalse(DnsVpnService.shouldBlockDomain("vneid-gov.com", webBlockEnabled = false) { true })
     }
+
+    @Test
+    fun resolvesStartedAtTimestampWithinValidRange() {
+        val now = 1_000_000L
+        assertEquals(900_000L, NotifScanner.resolveStartedAt(900_000L, now))
+        assertEquals(now, NotifScanner.resolveStartedAt(now, now))
+        assertEquals(now, NotifScanner.resolveStartedAt(0L, now))
+        assertEquals(now, NotifScanner.resolveStartedAt(-5L, now))
+        assertEquals(now, NotifScanner.resolveStartedAt(now + 1000L, now))
+    }
 }

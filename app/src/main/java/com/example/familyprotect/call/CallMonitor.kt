@@ -201,6 +201,7 @@ object CallMonitor {
 
                     comboJob?.cancel()
                     if (unknown) {
+                        StrangerCalls.start(StrangerCall(CallChannel.PHONE, null, phone, startedAt))
                         shouldShowBubble = shouldShowUnknownCallOverlay(unknown, ProtectionPrefs.callFilter.value)
                         bubblePhone = phone
                         comboJob = startComboLoop()
@@ -217,6 +218,7 @@ object CallMonitor {
                     comboJob?.cancel()
                     comboJob = null
                     _state.value = null
+                    StrangerCalls.end(CallChannel.PHONE)
                     if (prev != TelephonyManager.CALL_STATE_IDLE) {
                         shouldHideAll = true
                     }

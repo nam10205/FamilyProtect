@@ -13,6 +13,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.familyprotect.MainActivity
 import com.example.familyprotect.R
+import com.example.familyprotect.call.CallChannel
+import com.example.familyprotect.call.StrangerCall
+import com.example.familyprotect.call.StrangerCalls
 import com.example.familyprotect.core.Backend
 import com.example.familyprotect.core.Blocklist
 import com.example.familyprotect.core.EventBus
@@ -43,6 +46,9 @@ class NotifScanner : NotificationListenerService() {
     private val zaloCallDeduper = Deduper(windowMs = ZALO_CALL_DEDUP_MS)
     private val fakeFriendDeduper = Deduper(windowMs = FAKE_FRIEND_DEDUP_MS)
     private val seenLock = Any()
+    private val zaloCallLock = Any()
+    @Volatile
+    private var activeZaloKey: String? = null
     private val seenByKey = object : LinkedHashMap<String, String>(128, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
             size > MAX_SEEN_CACHE
@@ -61,16 +67,44 @@ class NotifScanner : NotificationListenerService() {
         val ongoing = (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0
         val hasFullScreen = notification.fullScreenIntent != null
 
-        if (pkg == PKG_ZALO && isZaloCall(notification.category, title, text, ongoing, hasFullScreen)) {
-            if (zaloCallDeduper.shouldReport(key)) {
-                val caller = title.ifBlank { "Người lạ" }
-                Screens.open(this, Screen.Zalo, mapOf("caller" to caller))
-            }
-            return
-        }
+        if (pkg == PKG_ZALO) {
+            val usesChronometer = extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)
+            when (ZaloCall.phase(notification.category, title, text, ongoing, hasFullScreen, usesChronometer)) {
+                ZaloCallPhase.RINGING -> {
+                    clearActiveZaloKeyIfMatching(key)
+                    if (zaloCallDeduper.shouldReport(key)) {
+                        val caller = title.ifBlank { "Người lạ" }
+                        Screens.open(this, Screen.Zalo, mapOf("caller" to caller))
+                    }
+                    return
+                }
 
-        if (pkg == PKG_ZALO && handleZaloFriendRequest(title, text)) {
-            return
+                ZaloCallPhase.ACTIVE -> {
+                    val isFamily = FamilyStore.contacts.value.any { TextNorm.similarName(title, it.name) }
+                    if (isFamily) {
+                        clearActiveZaloKeyIfMatching(key)
+                    } else {
+                        synchronized(zaloCallLock) {
+                            val existing = StrangerCalls.current.value
+                            val startTime = if (activeZaloKey == key && existing?.channel == CallChannel.ZALO) {
+                                existing.startedAt
+                            } else {
+                                resolveStartedAt(notification.`when`)
+                            }
+                            activeZaloKey = key
+                            StrangerCalls.start(StrangerCall(CallChannel.ZALO, title, null, startTime))
+                        }
+                    }
+                    return
+                }
+
+                ZaloCallPhase.NONE -> {
+                    clearActiveZaloKeyIfMatching(key)
+                }
+            }
+            if (handleZaloFriendRequest(title, text)) {
+                return
+            }
         }
 
         if (!ProtectionPrefs.webBlock.value) return
@@ -110,9 +144,25 @@ class NotifScanner : NotificationListenerService() {
         }
     }
 
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        val record = sbn ?: return
+        val pkg = record.packageName ?: return
+        val key = record.key ?: "$pkg:${record.id}"
+        clearActiveZaloKeyIfMatching(key)
+    }
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    private fun clearActiveZaloKeyIfMatching(key: String) {
+        synchronized(zaloCallLock) {
+            if (key == activeZaloKey) {
+                activeZaloKey = null
+                StrangerCalls.end(CallChannel.ZALO)
+            }
+        }
     }
 
     private fun markIfNew(key: String, text: String): Boolean = synchronized(seenLock) {
@@ -264,6 +314,9 @@ class NotifScanner : NotificationListenerService() {
         )
 
         private val ZALO_MISSED_REGEX = Regex("""(?<!\p{L})(nhỡ|nho|missed)(?!\p{L})""")
+
+        internal fun resolveStartedAt(postedAt: Long, now: Long = System.currentTimeMillis()): Long =
+            if (postedAt in 1..now) postedAt else now
 
         internal fun isZaloCall(
             category: String?,
