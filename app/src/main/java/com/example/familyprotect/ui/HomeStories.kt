@@ -13,6 +13,7 @@ import java.util.TimeZone
 
 private const val APK_TITLE_PREFIX = "Ứng dụng nguy hiểm vừa được cài:"
 private const val PROTECTION_OFF_TITLE_PREFIX = "Bố/mẹ đã tắt:"
+private const val FAKE_FRIEND_TITLE_PREFIX = "Lời mời kết bạn Zalo trùng tên "
 
 /** Only things the app actually stopped belong under "Tuần này app đã chặn". */
 internal val BLOCKED_STORY_TYPES = setOf(
@@ -112,6 +113,15 @@ internal fun eventTarget(e: Event): Pair<Screen, Map<String, String>>? = when (e
     EventType.LINK_BLOCKED -> Screen.Link to (e.url?.let { mapOf("domain" to extractDomain(it)) } ?: emptyMap())
     EventType.APK_RISK -> Screen.Apk to buildMap { e.pkg?.let { put("pkg", it) } }
     EventType.CALL_SOS, EventType.COMBO_RISK -> Screen.DontPay to buildMap { e.phone?.let { put("phone", it) } }
+    EventType.FAKE_FRIEND -> Screen.FakeFriend to buildMap {
+        val contact = e.title
+            .takeIf { it.startsWith(FAKE_FRIEND_TITLE_PREFIX) }
+            ?.removePrefix(FAKE_FRIEND_TITLE_PREFIX)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        if (contact != null) put("contact", contact)
+        e.phone?.takeIf { it.isNotBlank() }?.let { put("phone", it) }
+    }
     else -> null
 }
 

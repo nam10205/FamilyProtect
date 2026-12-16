@@ -17,11 +17,14 @@ import com.example.familyprotect.core.Backend
 import com.example.familyprotect.core.Blocklist
 import com.example.familyprotect.core.EventBus
 import com.example.familyprotect.core.EventType
+import com.example.familyprotect.core.FamilyContact
+import com.example.familyprotect.core.FamilyStore
 import com.example.familyprotect.core.ProtectionPrefs
 import com.example.familyprotect.core.Risk
 import com.example.familyprotect.core.Screens
 import com.example.familyprotect.core.Services
 import com.example.familyprotect.core.Severity
+import com.example.familyprotect.core.TextNorm
 import com.example.familyprotect.core.UrlVerdict
 import com.example.familyprotect.core.event
 import com.example.familyprotect.ui.Screen
@@ -38,6 +41,7 @@ import kotlinx.coroutines.launch
 class NotifScanner : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val zaloCallDeduper = Deduper(windowMs = ZALO_CALL_DEDUP_MS)
+    private val fakeFriendDeduper = Deduper(windowMs = FAKE_FRIEND_DEDUP_MS)
     private val seenLock = Any()
     private val seenByKey = object : LinkedHashMap<String, String>(128, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
@@ -62,6 +66,10 @@ class NotifScanner : NotificationListenerService() {
                 val caller = title.ifBlank { "Người lạ" }
                 Screens.open(this, Screen.Zalo, mapOf("caller" to caller))
             }
+            return
+        }
+
+        if (pkg == PKG_ZALO && handleZaloFriendRequest(title, text)) {
             return
         }
 
@@ -113,8 +121,34 @@ class NotifScanner : NotificationListenerService() {
         true
     }
 
-    private fun postScamAlertNotification(appName: String, url: String?) {
-        val manager = getSystemService(NotificationManager::class.java) ?: return
+    private fun handleZaloFriendRequest(title: String, text: String): Boolean {
+        val friendName = FriendRequest.parseName(title, text) ?: return false
+        val contact = FriendRequest.matchFamily(friendName, FamilyStore.contacts.value) ?: return false
+        if (fakeFriendDeduper.shouldReport(TextNorm.fold(friendName))) {
+            EventBus.report(
+                event(
+                    type = EventType.FAKE_FRIEND,
+                    severity = Severity.WARN,
+                    title = "Lời mời kết bạn Zalo trùng tên ${contact.name}",
+                    detail = "Có thể là tài khoản giả. Gọi số đã lưu để hỏi.",
+                ),
+            )
+            val args = mapOf(
+                "name" to friendName,
+                "contact" to contact.name,
+                "phone" to contact.phone,
+            )
+            runCatching {
+                Screens.open(this, Screen.FakeFriend, args)
+            }.onFailure {
+                Log.w(TAG, "Failed to open FakeFriend screen directly: ${it.message}")
+            }
+            postFakeFriendNotification(friendName, contact)
+        }
+        return true
+    }
+
+    private fun ensureAlertChannel(manager: NotificationManager) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             manager.getNotificationChannel(ALERT_CHANNEL_ID) == null
         ) {
@@ -126,6 +160,44 @@ class NotifScanner : NotificationListenerService() {
                 ),
             )
         }
+    }
+
+    private fun postFakeFriendNotification(friendName: String, contact: FamilyContact) {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        ensureAlertChannel(manager)
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(Screens.EXTRA_SCREEN, Screen.FakeFriend.name)
+            putExtra(
+                Screens.EXTRA_ARGS,
+                Bundle().apply {
+                    putString("name", friendName)
+                    putString("contact", contact.name)
+                    putString("phone", contact.phone)
+                },
+            )
+        }
+        val foldedKey = TextNorm.fold(friendName)
+        val pi = PendingIntent.getActivity(
+            this,
+            ("fake_friend:$foldedKey").hashCode(),
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Cảnh báo lời mời kết bạn Zalo")
+            .setContentText("Tài khoản \"$friendName\" trùng tên ${contact.name}")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        manager.notify(FAKE_FRIEND_NOTIF_BASE + (foldedKey.hashCode() and 0x7FFF), notification)
+    }
+
+    private fun postScamAlertNotification(appName: String, url: String?) {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        ensureAlertChannel(manager)
         val domain = url?.let { Domains.fromUrl(it) }
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -158,9 +230,11 @@ class NotifScanner : NotificationListenerService() {
         private const val PKG_ZALO = "com.zing.zalo"
         private const val MAX_SEEN_CACHE = 200
         private const val ZALO_CALL_DEDUP_MS = 60_000L
+        private const val FAKE_FRIEND_DEDUP_MS = 24L * 60 * 60 * 1000L
         private const val SCAM_THRESHOLD = 60
         private const val ALERT_CHANNEL_ID = "shield_alerts"
         private const val ALERT_NOTIF_BASE = 3000
+        private const val FAKE_FRIEND_NOTIF_BASE = 4000
 
         internal val TARGET_PACKAGES = setOf(
             "com.google.android.apps.messaging",

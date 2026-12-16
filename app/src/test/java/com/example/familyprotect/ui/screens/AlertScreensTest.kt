@@ -173,4 +173,20 @@ class AlertScreensTest {
         assertEquals("Ứng dụng nguy hiểm", plainTitle)
         assertEquals("App Lạ\ncom.unknown.app · Không phải CH Play", plainBody)
     }
+
+    @Test
+    fun fakeFriendBodyMentionsBothNamesInBothLanguages() {
+        assertEquals(
+            "Tài khoản tên Minh Nguyễn vừa gửi lời mời kết bạn trên Zalo. Tên này giống Minh trong danh bạ người thân. Kẻ gian hay lập tài khoản mới trùng tên người nhà để hỏi vay tiền.",
+            fakeFriendBody(name = "Minh Nguyễn", contact = "Minh", vi = true),
+        )
+        assertEquals(
+            "An account named Minh Nguyễn just sent you a friend request on Zalo. This name looks like Minh in your family contacts. Scammers often make new accounts with a relative's name to ask for money.",
+            fakeFriendBody(name = "Minh Nguyễn", contact = "Minh", vi = false),
+        )
+        assertEquals(
+            "Có tài khoản vừa gửi lời mời kết bạn trên Zalo với tên giống Minh trong danh bạ người thân. Kẻ gian hay lập tài khoản mới trùng tên người nhà để hỏi vay tiền.",
+            fakeFriendBody(name = null, contact = "Minh", vi = true),
+        )
+    }
 }

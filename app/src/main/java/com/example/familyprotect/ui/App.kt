@@ -51,6 +51,7 @@ import com.example.familyprotect.ui.screens.ChatScreen
 import com.example.familyprotect.ui.screens.CallingScreen
 import com.example.familyprotect.ui.screens.ConsentScreen
 import com.example.familyprotect.ui.screens.DontPayScreen
+import com.example.familyprotect.ui.screens.FakeFriendScreen
 import com.example.familyprotect.ui.screens.FamilyScreen
 import com.example.familyprotect.ui.screens.InCallScreen
 import com.example.familyprotect.ui.screens.IncomingScreen
@@ -72,7 +73,7 @@ enum class Screen(val darkTop: Boolean = true, val darkBottom: Boolean = false) 
     Consent(darkTop = false), Permissions, Pair, Home, Activity, Family, Settings, Guide,
     Incoming, InCall(darkBottom = true), Zalo, Calling(darkBottom = true),
     DontPay(darkTop = false), Link(darkTop = false), Apk(darkTop = false), Lost,
-    Blocked, Chat, Browser(darkTop = false), Bank,
+    Blocked, Chat, Browser(darkTop = false), Bank, FakeFriend(darkTop = false),
 }
 
 /** Which scam the chat illustration plays out. */
@@ -128,6 +129,11 @@ class AppState(private val prefs: android.content.SharedPreferences) {
             "chat_call" -> { demoMode = true; chat(ChatFlow.Call) }
             "chat_link" -> { demoMode = true; chat(ChatFlow.Link) }
             "chat_apk" -> { demoMode = true; chat(ChatFlow.Apk) }
+            "fake_friend" -> {
+                demoMode = true
+                args = mapOf("name" to "Minh Nguyễn", "contact" to "Minh", "phone" to "0912345678")
+                go(Screen.FakeFriend)
+            }
             "vi" -> changeLang(Lang.VI)
             "en" -> changeLang(Lang.EN)
         }
@@ -247,6 +253,7 @@ fun FamilyProtectApp() {
                     Screen.Chat -> ChatScreen(state)
                     Screen.Browser -> BrowserScreen(state)
                     Screen.Bank -> BankScreen(state)
+                    Screen.FakeFriend -> FakeFriendScreen(state)
                 }
             }
             // The tab bar lives outside the animated pages so it stays put while they slide.

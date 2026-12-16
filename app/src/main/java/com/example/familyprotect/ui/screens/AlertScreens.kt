@@ -921,6 +921,72 @@ fun ApkScreen(state: AppState) {
     }
 }
 
+internal fun fakeFriendBody(
+    name: String?,
+    contact: String,
+    vi: Boolean,
+): String = if (name != null) {
+    if (vi) {
+        "Tài khoản tên $name vừa gửi lời mời kết bạn trên Zalo. Tên này giống $contact trong danh bạ người thân. Kẻ gian hay lập tài khoản mới trùng tên người nhà để hỏi vay tiền."
+    } else {
+        "An account named $name just sent you a friend request on Zalo. This name looks like $contact in your family contacts. Scammers often make new accounts with a relative's name to ask for money."
+    }
+} else {
+    if (vi) {
+        "Có tài khoản vừa gửi lời mời kết bạn trên Zalo với tên giống $contact trong danh bạ người thân. Kẻ gian hay lập tài khoản mới trùng tên người nhà để hỏi vay tiền."
+    } else {
+        "An account just sent you a friend request on Zalo with a name similar to $contact in your family contacts. Scammers often make new accounts with a relative's name to ask for money."
+    }
+}
+
+@Composable
+fun FakeFriendScreen(state: AppState) {
+    val ctx = LocalContext.current
+    val contacts by FamilyStore.contacts.collectAsState()
+    val vi = LocalLang.current == Lang.VI
+    val contact = state.args["contact"]?.takeIf { it.isNotBlank() }
+        ?: if (state.demoMode) "Minh" else contacts.firstOrNull()?.name ?: tr("người thân", "your family")
+    val name = state.args["name"]?.takeIf { it.isNotBlank() }
+        ?: if (state.demoMode) "Minh Nguyễn" else null
+    val phone = state.args["phone"]?.takeIf { it.isNotBlank() }
+        ?: if (state.demoMode) {
+            "0912345678"
+        } else {
+            contacts.firstOrNull { it.name == contact }?.phone?.takeIf { it.isNotBlank() }
+        }
+
+    Column(Modifier.fillMaxSize().background(Fp.Bg)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).statusBarsPadding()) {
+            ResultHead(
+                FpIcons.Users,
+                TileTone.Warn,
+                tr("Cẩn thận lời mời kết bạn này", "Careful with this friend request"),
+                fakeFriendBody(name = name, contact = contact, vi = vi),
+            )
+        }
+        Foot {
+            if (phone != null) {
+                FpButton(
+                    tr("Gọi $contact để hỏi", "Call $contact to check"),
+                    {
+                        runCatching {
+                            ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                        }
+                    },
+                    big = true,
+                    icon = FpIcons.Phone,
+                )
+            }
+            FpButton(
+                tr("Đóng", "Close"),
+                { state.go(Screen.Home) },
+                tone = if (phone != null) Tone.Outline else Tone.Primary,
+                big = phone == null,
+            )
+        }
+    }
+}
+
 internal fun lostMoneyNote(
     reported: Boolean,
     paired: Boolean,

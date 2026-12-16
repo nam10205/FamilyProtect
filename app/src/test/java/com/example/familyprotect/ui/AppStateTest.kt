@@ -107,6 +107,18 @@ class AppStateTest {
         assertEquals(Screen.Settings, state.screen)
     }
 
+    @Test
+    fun demoFakeFriendOpensFakeFriendScreenWithDemoArgs() {
+        val state = AppState(FakePrefs())
+
+        state.demo("fake_friend")
+
+        assertTrue(state.demoMode)
+        assertEquals(Screen.FakeFriend, state.screen)
+        assertEquals("Minh Nguyễn", state.args["name"])
+        assertEquals("Minh", state.args["contact"])
+    }
+
     private class FakePrefs : SharedPreferences {
         private val map = mutableMapOf<String, Any?>()
         override fun getAll(): MutableMap<String, *> = map

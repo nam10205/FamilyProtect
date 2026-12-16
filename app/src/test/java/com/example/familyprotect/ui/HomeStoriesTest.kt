@@ -199,6 +199,21 @@ class HomeStoriesTest {
     }
 
     @Test
+    fun eventTargetMapsFakeFriendToFakeFriendScreenWithContact() {
+        val fakeEvent = ev(
+            EventType.FAKE_FRIEND,
+            now,
+            severity = Severity.WARN,
+            title = "Lời mời kết bạn Zalo trùng tên Minh",
+            detail = "Có thể là tài khoản giả. Gọi số đã lưu để hỏi.",
+        )
+        assertEquals(
+            Screen.FakeFriend to mapOf("contact" to "Minh"),
+            eventTarget(fakeEvent),
+        )
+    }
+
+    @Test
     fun weekSummaryOmitsZeroPartsAndReturnsNullWhenEmpty() {
         assertNull(weekSummary(Stats(0, 0, 0, 0), vi = true))
         assertNull(weekSummary(Stats(0, 0, 0, 0), vi = false))
