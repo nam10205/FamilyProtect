@@ -150,7 +150,8 @@ class AppState(private val prefs: android.content.SharedPreferences) {
             CallSource.Ble -> "Nút SOS"
         }
         val phone = if (source != CallSource.Home) args["phone"] else null
-        Services.call.callFamily(reason, phone)
+        // The demo video plays the call screen without touching the real call stack.
+        if (!demoMode) Services.call.callFamily(reason, phone)
         go(Screen.Calling)
     }
 
