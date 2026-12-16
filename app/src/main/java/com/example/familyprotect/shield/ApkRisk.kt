@@ -2,7 +2,8 @@ package com.example.familyprotect.shield
 
 import com.example.familyprotect.core.TextNorm
 
-data class Impersonation(val official: String, val reason: String)
+/** [official] is the impersonated app, or null when the app is simply signed with a known bad certificate. */
+data class Impersonation(val official: String?, val reason: String)
 
 /**
  * Evaluates whether a newly installed package poses sideloading or impersonation risks.
@@ -22,7 +23,7 @@ object ApkRisk {
         val normCerts = certs.map(OfficialApps::normalizeCert).filter { it.isNotEmpty() }
         val normBadCerts = badCerts.map(OfficialApps::normalizeCert).toSet()
         if (normCerts.any { it in normBadCerts }) {
-            return Impersonation(label, "chứng chỉ ký nằm trong danh sách độc hại")
+            return Impersonation(null, "chứng chỉ ký nằm trong danh sách độc hại")
         }
 
         for (app in official) {

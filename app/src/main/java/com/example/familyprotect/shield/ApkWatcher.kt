@@ -93,8 +93,9 @@ class ApkWatcher : BroadcastReceiver() {
         if (reasons.isEmpty()) return
         if (!deduper.shouldReport(pkg)) return
 
-        val eventTitle = if (imp != null) {
-            "Ứng dụng giả mạo ${imp.official}: $label"
+        val fakeOfficial = imp?.official
+        val eventTitle = if (fakeOfficial != null) {
+            "Ứng dụng giả mạo $fakeOfficial: $label"
         } else {
             "Ứng dụng nguy hiểm vừa được cài: $label"
         }
@@ -112,7 +113,7 @@ class ApkWatcher : BroadcastReceiver() {
             put("pkg", pkg)
             put("name", label)
             put("reasons", reasonsArg)
-            if (imp != null) put("fake", imp.official)
+            if (fakeOfficial != null) put("fake", fakeOfficial)
         }
         runCatching {
             Screens.open(context, Screen.Apk, screenArgs)
@@ -125,7 +126,7 @@ class ApkWatcher : BroadcastReceiver() {
             label = label,
             reasonsText = reasons.joinToString(),
             reasonsArg = reasonsArg,
-            fakeOfficial = imp?.official,
+            fakeOfficial = fakeOfficial,
         )
     }
 
