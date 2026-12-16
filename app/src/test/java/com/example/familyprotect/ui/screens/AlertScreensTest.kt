@@ -143,4 +143,34 @@ class AlertScreensTest {
             ),
         )
     }
+
+    @Test
+    fun apkScreenHeaderShowsFakeAppWarningWhenFakeArgPresent() {
+        val (titleVi, bodyVi) = apkScreenHeader(
+            appName = "VNeID",
+            pkg = "com.fake.vneid",
+            fake = "VNeID",
+            vi = true,
+        )
+        assertEquals("Ứng dụng giả mạo VNeID", titleVi)
+        assertEquals("VNeID\nKhông phải bản chính thức của VNeID", bodyVi)
+
+        val (titleEn, bodyEn) = apkScreenHeader(
+            appName = "VNeID",
+            pkg = "com.fake.vneid",
+            fake = "VNeID",
+            vi = false,
+        )
+        assertEquals("Fake VNeID app", titleEn)
+        assertEquals("VNeID\nNot the official VNeID app", bodyEn)
+
+        val (plainTitle, plainBody) = apkScreenHeader(
+            appName = "App Lạ",
+            pkg = "com.unknown.app",
+            fake = null,
+            vi = true,
+        )
+        assertEquals("Ứng dụng nguy hiểm", plainTitle)
+        assertEquals("App Lạ\ncom.unknown.app · Không phải CH Play", plainBody)
+    }
 }

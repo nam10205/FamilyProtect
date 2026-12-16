@@ -1,11 +1,56 @@
 package com.example.familyprotect.shield
 
+import com.example.familyprotect.core.TextNorm
+
+data class Impersonation(val official: String, val reason: String)
+
 /**
- * Evaluates whether a newly installed package poses sideloading risks based on its installer and permissions.
+ * Evaluates whether a newly installed package poses sideloading or impersonation risks.
  */
 object ApkRisk {
     private const val PLAY_STORE_PKG = "com.android.vending"
     private val SMS_PERMS = setOf("RECEIVE_SMS", "READ_SMS", "SEND_SMS")
+
+    fun impersonation(
+        label: String,
+        pkg: String,
+        installer: String?,
+        certs: List<String>,
+        official: List<OfficialApp>,
+        badCerts: Set<String>,
+    ): Impersonation? {
+        val normCerts = certs.map(OfficialApps::normalizeCert).filter { it.isNotEmpty() }
+        val normBadCerts = badCerts.map(OfficialApps::normalizeCert).toSet()
+        if (normCerts.any { it in normBadCerts }) {
+            return Impersonation(label, "chứng chỉ ký nằm trong danh sách độc hại")
+        }
+
+        for (app in official) {
+            if (pkg in app.pkgs && app.certs.isNotEmpty()) {
+                val expectedCerts = app.certs.map(OfficialApps::normalizeCert).toSet()
+                if (normCerts.none { it in expectedCerts }) {
+                    return Impersonation(app.name, "chữ ký khác bản thật của ${app.name}")
+                }
+            }
+        }
+
+        val isKnownOfficialPkg = official.any { pkg in it.pkgs }
+        if (!isKnownOfficialPkg && installer != PLAY_STORE_PKG) {
+            for (app in official) {
+                val candidates = listOf(app.name) + app.aliases
+                if (candidates.any { matchesName(label, it) }) {
+                    return Impersonation(app.name, "tên giống ${app.name} nhưng không phải bản chính thức")
+                }
+            }
+        }
+
+        return null
+    }
+
+    private fun matchesName(label: String, candidate: String): Boolean {
+        if (TextNorm.similarName(label, candidate)) return true
+        return TextNorm.fold(candidate).length >= 4 && TextNorm.containsName(label, candidate)
+    }
 
     fun dangerousReasons(
         installer: String?,

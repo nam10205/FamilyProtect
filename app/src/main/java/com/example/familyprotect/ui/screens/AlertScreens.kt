@@ -849,11 +849,33 @@ internal fun apkAlertNote(
     }
 }
 
+internal fun apkScreenHeader(
+    appName: String?,
+    pkg: String?,
+    fake: String?,
+    vi: Boolean,
+): Pair<String, String> {
+    val headTitle = when {
+        fake != null -> if (vi) "Ứng dụng giả mạo $fake" else "Fake $fake app"
+        vi -> "Ứng dụng nguy hiểm"
+        else -> "Harmful app"
+    }
+    val displayTitle = appName ?: pkg ?: fake ?: if (vi) "VNeID Cập nhật" else "VNeID Update"
+    val displaySub = when {
+        fake != null -> if (vi) "Không phải bản chính thức của $fake" else "Not the official $fake app"
+        appName != null && pkg != null -> if (vi) "$pkg · Không phải CH Play" else "$pkg · Not Google Play"
+        appName != null || pkg != null -> if (vi) "Nguồn: cài từ ngoài CH Play" else "Source: installed outside Google Play"
+        else -> if (vi) "Nguồn: tin nhắn Zalo, không phải CH Play" else "Source: a Zalo message, not Google Play"
+    }
+    return headTitle to "$displayTitle\n$displaySub"
+}
+
 @Composable
 fun ApkScreen(state: AppState) {
     val appName = state.args["name"]?.takeIf { it.isNotBlank() }
     val pkg = state.args["pkg"]?.takeIf { it.isNotBlank() }
-    val isReal = (appName != null || pkg != null) && !state.demoMode
+    val fake = state.args["fake"]?.takeIf { it.isNotBlank() }
+    val isReal = (appName != null || pkg != null || fake != null) && !state.demoMode
     val contacts by FamilyStore.contacts.collectAsState()
     val paired by FamilyStore.pairedFlow.collectAsState()
     val vi = LocalLang.current == Lang.VI
@@ -862,12 +884,7 @@ fun ApkScreen(state: AppState) {
     } else {
         "Minh"
     }
-    val displayTitle = appName ?: pkg ?: tr("VNeID Cập nhật", "VNeID Update")
-    val displaySub = when {
-        appName != null && pkg != null -> "$pkg · ${tr("Không phải CH Play", "Not Google Play")}"
-        appName != null || pkg != null -> tr("Nguồn: cài từ ngoài CH Play", "Source: installed outside Google Play")
-        else -> tr("Nguồn: tin nhắn Zalo, không phải CH Play", "Source: a Zalo message, not Google Play")
-    }
+    val (headTitle, headBody) = apkScreenHeader(appName = appName, pkg = pkg, fake = fake, vi = vi)
     val permRows = remember(state.args["reasons"]) {
         selectApkPermissionRows(state.args["reasons"])
     }
@@ -877,8 +894,8 @@ fun ApkScreen(state: AppState) {
             ResultHead(
                 FpIcons.Package,
                 TileTone.Warn,
-                tr("Ứng dụng nguy hiểm", "Harmful app"),
-                "$displayTitle\n$displaySub",
+                headTitle,
+                headBody,
             )
             SectionHeader(tr("Quyền ứng dụng yêu cầu", "Permissions requested"))
             FpCard(padding = 0.dp) {
