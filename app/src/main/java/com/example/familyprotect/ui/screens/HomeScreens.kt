@@ -209,10 +209,12 @@ private fun formatDayTitle(dayStart: Long, todayStart: Long, vi: Boolean): Strin
 
 private fun eventIcon(type: EventType): ImageVector = when (type) {
     EventType.LINK_BLOCKED -> FpIcons.Unlink
+    EventType.QR_RISK -> FpIcons.Alert
     EventType.CALL_BLOCKED, EventType.CALL_BURST -> FpIcons.PhoneOff
     EventType.CALL_SOS -> FpIcons.Phone
     EventType.COMBO_RISK -> FpIcons.Bank
     EventType.MSG_SCAM -> FpIcons.Message
+    EventType.FAKE_FRIEND -> FpIcons.Users
     EventType.APK_RISK -> FpIcons.Package
     EventType.A11Y_ENABLED -> FpIcons.Hand
     EventType.HEARTBEAT_LOST -> FpIcons.Pulse

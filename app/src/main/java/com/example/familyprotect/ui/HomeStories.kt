@@ -278,6 +278,7 @@ fun weekSummary(stats: Stats, vi: Boolean): String? {
 fun eventDisplay(e: Event, vi: Boolean): Pair<String, String> = when (e.type) {
     EventType.LINK_BLOCKED -> (if (vi) "Đã chặn trang lừa đảo" else "Blocked scam site") to
         (e.url?.takeIf { it.isNotBlank() }?.let(::extractDomain) ?: e.detail)
+    EventType.QR_RISK -> (if (vi) "Mã QR nguy hiểm" else "Dangerous QR code") to e.title
     EventType.CALL_BLOCKED -> (if (vi) "Đã chặn cuộc gọi" else "Blocked scam call") to
         (e.phone?.takeIf { it.isNotBlank() }?.let(::formatPhoneDigits) ?: e.detail)
     EventType.CALL_SOS -> (if (vi) "Đã ngắt và gọi người thân" else "Ended call and called family") to
@@ -289,6 +290,7 @@ fun eventDisplay(e: Event, vi: Boolean): Pair<String, String> = when (e.type) {
     EventType.APK_RISK -> (if (vi) "Ứng dụng nguy hiểm" else "Harmful app") to apkDisplayName(e)
     EventType.MSG_SCAM -> (if (vi) "Tin nhắn lừa đảo" else "Scam message") to
         (e.url?.takeIf { it.isNotBlank() }?.let(::extractDomain) ?: e.detail)
+    EventType.FAKE_FRIEND -> (if (vi) "Zalo giả người thân" else "Fake relative on Zalo") to e.title
     EventType.A11Y_ENABLED -> (if (vi) "Ứng dụng bật quyền trợ năng" else "Accessibility permission enabled") to
         (e.pkg?.takeIf { it.isNotBlank() } ?: e.detail)
     EventType.HEARTBEAT_LOST -> (if (vi) "Mất kết nối bảo vệ" else "Protection connection lost") to e.detail
