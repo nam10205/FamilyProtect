@@ -267,7 +267,7 @@ object CallMonitor {
         return norm.isEmpty() || !FamilyStore.isWhitelisted(norm)
     }
 
-    private fun hasUsageAccess(ctx: Context): Boolean {
+    internal fun hasUsageAccess(ctx: Context): Boolean {
         val appOps = ctx.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             @Suppress("DEPRECATION")
