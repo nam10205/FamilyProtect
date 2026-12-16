@@ -339,6 +339,17 @@ fun HomeScreen(state: AppState) = TabPage(bar = {}) {
         }
     }
 
+    Spacer(Modifier.height(12.dp))
+    FpCard(padding = 0.dp) {
+        ListRow(
+            title = tr("Quét mã QR an toàn", "Scan a QR code safely"),
+            icon = FpIcons.QrCode,
+            tone = TileTone.Info,
+            onClick = { state.go(Screen.QrScan) },
+            divider = false,
+        )
+    }
+
     SectionHeader(tr("Tuần này đã chặn", "Blocked this week"), tr("Xem tất cả", "View all")) { state.go(Screen.Activity) }
     val summary = weekSummary(stats, vi) ?: tr("Tuần này chưa chặn gì", "Nothing blocked this week")
     Row(

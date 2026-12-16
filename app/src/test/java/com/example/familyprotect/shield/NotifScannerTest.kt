@@ -151,4 +151,13 @@ class NotifScannerTest {
         assertEquals(now, NotifScanner.resolveStartedAt(-5L, now))
         assertEquals(now, NotifScanner.resolveStartedAt(now + 1000L, now))
     }
+
+    @Test
+    fun detectsQrScanPromptsWithAccentFolding() {
+        assertTrue(NotifScanner.hasQrScanPrompt("Bà quét mã này để nhận quà nhé"))
+        assertTrue(NotifScanner.hasQrScanPrompt("Quét QR xác thực tài khoản"))
+        assertTrue(NotifScanner.hasQrScanPrompt("Please scan QR code now"))
+        assertFalse(NotifScanner.hasQrScanPrompt("Chiều nay con về ăn cơm"))
+        assertFalse(NotifScanner.hasQrScanPrompt(""))
+    }
 }

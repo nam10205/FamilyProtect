@@ -45,6 +45,7 @@ class NotifScanner : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val zaloCallDeduper = Deduper(windowMs = ZALO_CALL_DEDUP_MS)
     private val fakeFriendDeduper = Deduper(windowMs = FAKE_FRIEND_DEDUP_MS)
+    private val qrPromptDeduper = Deduper(windowMs = QR_PROMPT_DEDUP_MS)
     private val seenLock = Any()
     private val zaloCallLock = Any()
     @Volatile
@@ -116,6 +117,11 @@ class NotifScanner : NotificationListenerService() {
         if (combined.isBlank()) return
 
         if (!markIfNew(key, combined)) return
+
+        val promptSource = text.ifBlank { title }
+        if (hasQrScanPrompt(promptSource) && qrPromptDeduper.shouldReport(QR_PROMPT_DEDUP_KEY)) {
+            postQrPromptNotification()
+        }
 
         scope.launch {
             runCatching {
@@ -275,16 +281,43 @@ class NotifScanner : NotificationListenerService() {
         manager.notify(ALERT_NOTIF_BASE + (appName.hashCode() and 0x7FFF), notification)
     }
 
+    private fun postQrPromptNotification() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        ensureAlertChannel(manager)
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(Screens.EXTRA_SCREEN, Screen.QrScan.name)
+        }
+        val pi = PendingIntent.getActivity(
+            this,
+            QR_PROMPT_NOTIF_ID,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Có người bảo bạn quét mã?")
+            .setContentText("Bấm vào đây để quét bằng FamilyProtect trước")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        manager.notify(QR_PROMPT_NOTIF_ID, notification)
+    }
+
     companion object {
         private const val TAG = "FpShield"
         private const val PKG_ZALO = "com.zing.zalo"
         private const val MAX_SEEN_CACHE = 200
         private const val ZALO_CALL_DEDUP_MS = 60_000L
         private const val FAKE_FRIEND_DEDUP_MS = 24L * 60 * 60 * 1000L
+        private const val QR_PROMPT_DEDUP_MS = 30L * 60 * 1000L
+        private const val QR_PROMPT_DEDUP_KEY = "qr_prompt"
         private const val SCAM_THRESHOLD = 60
         private const val ALERT_CHANNEL_ID = "shield_alerts"
         private const val ALERT_NOTIF_BASE = 3000
         private const val FAKE_FRIEND_NOTIF_BASE = 5000
+        private const val QR_PROMPT_NOTIF_ID = 6000
 
         internal val TARGET_PACKAGES = setOf(
             "com.google.android.apps.messaging",
@@ -314,6 +347,13 @@ class NotifScanner : NotificationListenerService() {
         )
 
         private val ZALO_MISSED_REGEX = Regex("""(?<!\p{L})(nhỡ|nho|missed)(?!\p{L})""")
+        private val QR_PROMPT_PHRASES = listOf("quet ma", "quet qr", "scan qr")
+
+        internal fun hasQrScanPrompt(text: String): Boolean {
+            val folded = TextNorm.fold(text)
+            if (folded.isEmpty()) return false
+            return QR_PROMPT_PHRASES.any { it in folded }
+        }
 
         internal fun resolveStartedAt(postedAt: Long, now: Long = System.currentTimeMillis()): Long =
             if (postedAt in 1..now) postedAt else now

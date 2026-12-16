@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">FamilyProtect</string>
+    <string name="shortcut_qr_short">Quét mã QR</string>
+    <string name="shortcut_qr_long">Quét mã QR an toàn</string>
 </resources>

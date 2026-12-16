@@ -627,7 +627,7 @@ private fun Pulse(initial: String, animate: Boolean, modifier: Modifier = Modifi
 /* ======================= FULL-PAGE RESULTS ======================= */
 
 @Composable
-private fun ResultHead(icon: ImageVector, tone: TileTone, title: String, body: String) {
+internal fun ResultHead(icon: ImageVector, tone: TileTone, title: String, body: String) {
     Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spot(icon, tone, 128.dp)
         Text(title, style = FpType.Display, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 18.dp))

@@ -62,6 +62,8 @@ import com.example.familyprotect.ui.screens.GuideScreen
 import com.example.familyprotect.ui.screens.HomeScreen
 import com.example.familyprotect.ui.screens.PairScreen
 import com.example.familyprotect.ui.screens.PermissionsScreen
+import com.example.familyprotect.ui.screens.QrResultScreen
+import com.example.familyprotect.ui.screens.QrScanScreen
 import com.example.familyprotect.ui.screens.primePermissionStates
 import com.example.familyprotect.ui.screens.SettingsScreen
 import com.example.familyprotect.ui.screens.ZaloScreen
@@ -74,6 +76,7 @@ enum class Screen(val darkTop: Boolean = true, val darkBottom: Boolean = false) 
     Incoming, InCall(darkBottom = true), Zalo, Calling(darkBottom = true),
     DontPay(darkTop = false), Link(darkTop = false), Apk(darkTop = false), Lost,
     Blocked, Chat, Browser(darkTop = false), Bank, FakeFriend(darkTop = false),
+    QrScan, QrResult(darkTop = false),
 }
 
 /** Which scam the chat illustration plays out. */
@@ -133,6 +136,16 @@ class AppState(private val prefs: android.content.SharedPreferences) {
                 demoMode = true
                 args = mapOf("name" to "Minh Nguyễn", "contact" to "Minh", "phone" to "0912345678")
                 go(Screen.FakeFriend)
+            }
+            "qr_scan" -> {
+                demoMode = true
+                args = emptyMap()
+                go(Screen.QrScan)
+            }
+            "qr_zalo" -> {
+                demoMode = true
+                args = mapOf("raw" to "https://id.zalo.me/account?continue=x")
+                go(Screen.QrResult)
             }
             "vi" -> changeLang(Lang.VI)
             "en" -> changeLang(Lang.EN)
@@ -254,6 +267,8 @@ fun FamilyProtectApp() {
                     Screen.Browser -> BrowserScreen(state)
                     Screen.Bank -> BankScreen(state)
                     Screen.FakeFriend -> FakeFriendScreen(state)
+                    Screen.QrScan -> QrScanScreen(state)
+                    Screen.QrResult -> QrResultScreen(state)
                 }
             }
             // The tab bar lives outside the animated pages so it stays put while they slide.
