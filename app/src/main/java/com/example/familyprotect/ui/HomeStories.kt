@@ -13,6 +13,7 @@ import java.util.TimeZone
 
 private const val APK_TITLE_PREFIX = "Ứng dụng nguy hiểm vừa được cài:"
 private const val PROTECTION_OFF_TITLE_PREFIX = "Bố/mẹ đã tắt:"
+private const val FAKE_FRIEND_TITLE_PREFIX = "Lời mời kết bạn Zalo trùng tên "
 
 /** Only things the app actually stopped belong under "Tuần này app đã chặn". */
 internal val BLOCKED_STORY_TYPES = setOf(
@@ -112,6 +113,15 @@ internal fun eventTarget(e: Event): Pair<Screen, Map<String, String>>? = when (e
     EventType.LINK_BLOCKED -> Screen.Link to (e.url?.let { mapOf("domain" to extractDomain(it)) } ?: emptyMap())
     EventType.APK_RISK -> Screen.Apk to buildMap { e.pkg?.let { put("pkg", it) } }
     EventType.CALL_SOS, EventType.COMBO_RISK -> Screen.DontPay to buildMap { e.phone?.let { put("phone", it) } }
+    EventType.FAKE_FRIEND -> Screen.FakeFriend to buildMap {
+        val contact = e.title
+            .takeIf { it.startsWith(FAKE_FRIEND_TITLE_PREFIX) }
+            ?.removePrefix(FAKE_FRIEND_TITLE_PREFIX)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        if (contact != null) put("contact", contact)
+        e.phone?.takeIf { it.isNotBlank() }?.let { put("phone", it) }
+    }
     else -> null
 }
 
@@ -278,6 +288,7 @@ fun weekSummary(stats: Stats, vi: Boolean): String? {
 fun eventDisplay(e: Event, vi: Boolean): Pair<String, String> = when (e.type) {
     EventType.LINK_BLOCKED -> (if (vi) "Đã chặn trang lừa đảo" else "Blocked scam site") to
         (e.url?.takeIf { it.isNotBlank() }?.let(::extractDomain) ?: e.detail)
+    EventType.QR_RISK -> (if (vi) "Mã QR nguy hiểm" else "Dangerous QR code") to e.title
     EventType.CALL_BLOCKED -> (if (vi) "Đã chặn cuộc gọi" else "Blocked scam call") to
         (e.phone?.takeIf { it.isNotBlank() }?.let(::formatPhoneDigits) ?: e.detail)
     EventType.CALL_SOS -> (if (vi) "Đã ngắt và gọi người thân" else "Ended call and called family") to
@@ -289,6 +300,7 @@ fun eventDisplay(e: Event, vi: Boolean): Pair<String, String> = when (e.type) {
     EventType.APK_RISK -> (if (vi) "Ứng dụng nguy hiểm" else "Harmful app") to apkDisplayName(e)
     EventType.MSG_SCAM -> (if (vi) "Tin nhắn lừa đảo" else "Scam message") to
         (e.url?.takeIf { it.isNotBlank() }?.let(::extractDomain) ?: e.detail)
+    EventType.FAKE_FRIEND -> (if (vi) "Zalo giả người thân" else "Fake relative on Zalo") to e.title
     EventType.A11Y_ENABLED -> (if (vi) "Ứng dụng bật quyền trợ năng" else "Accessibility permission enabled") to
         (e.pkg?.takeIf { it.isNotBlank() } ?: e.detail)
     EventType.HEARTBEAT_LOST -> (if (vi) "Mất kết nối bảo vệ" else "Protection connection lost") to e.detail

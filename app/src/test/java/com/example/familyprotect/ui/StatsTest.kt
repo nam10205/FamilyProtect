@@ -124,4 +124,36 @@ class StatsTest {
         assertTrue(shouldShowWeekChart(listOf(1, 0, 1, 0, 0, 0, 0)))
         assertTrue(shouldShowWeekChart(listOf(3, 5, 4, 9, 3, 7)))
     }
+
+    @Test
+    fun countsQrRiskAndFakeFriendInStatsAndFormatsDisplay() {
+        val qr = Event(
+            id = "qr-1",
+            time = 100L,
+            type = EventType.QR_RISK,
+            severity = Severity.DANGER,
+            title = "Trang lừa đảo",
+        )
+        val fakeFriend = Event(
+            id = "ff-1",
+            time = 100L,
+            type = EventType.FAKE_FRIEND,
+            severity = Severity.WARN,
+            title = "Lời mời kết bạn Zalo trùng tên Minh",
+        )
+        val stats = statsOf(listOf(qr, fakeFriend), since = 0)
+        assertEquals(1, stats.linksBlocked)
+        assertEquals(1, stats.messagesFlagged)
+
+        assertEquals("Mã QR nguy hiểm" to "Trang lừa đảo", eventDisplay(qr, vi = true))
+        assertEquals("Dangerous QR code" to "Trang lừa đảo", eventDisplay(qr, vi = false))
+        assertEquals(
+            "Zalo giả người thân" to "Lời mời kết bạn Zalo trùng tên Minh",
+            eventDisplay(fakeFriend, vi = true),
+        )
+        assertEquals(
+            "Fake relative on Zalo" to "Lời mời kết bạn Zalo trùng tên Minh",
+            eventDisplay(fakeFriend, vi = false),
+        )
+    }
 }

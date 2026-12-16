@@ -77,4 +77,5 @@ object FpIcons {
     val Edit = line("edit", "M12 20h9", "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z")
     val Trash = line("trash", "M3 6h18", "M8 6V4h8v2", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6")
     val ArrowUp = line("arrowUp", "M12 19V5", "m5 12 7-7 7 7")
+    val QrCode = line("qrCode", rect(3f, 3f, 7f, 7f, 1f), rect(14f, 3f, 7f, 7f, 1f), rect(3f, 14f, 7f, 7f, 1f), "M14 14h3v3h-3z", "M21 14v3h-1", "M14 21h3", "M21 20v1")
 }

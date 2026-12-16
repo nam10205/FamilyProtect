@@ -1,0 +1,1 @@
+# Known scam bank accounts (bin:account, one per line)

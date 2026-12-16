@@ -141,4 +141,23 @@ class NotifScannerTest {
         assertTrue(DnsVpnService.shouldBlockDomain("vneid-gov.com", webBlockEnabled = true) { true })
         assertFalse(DnsVpnService.shouldBlockDomain("vneid-gov.com", webBlockEnabled = false) { true })
     }
+
+    @Test
+    fun resolvesStartedAtTimestampWithinValidRange() {
+        val now = 1_000_000L
+        assertEquals(900_000L, NotifScanner.resolveStartedAt(900_000L, now))
+        assertEquals(now, NotifScanner.resolveStartedAt(now, now))
+        assertEquals(now, NotifScanner.resolveStartedAt(0L, now))
+        assertEquals(now, NotifScanner.resolveStartedAt(-5L, now))
+        assertEquals(now, NotifScanner.resolveStartedAt(now + 1000L, now))
+    }
+
+    @Test
+    fun detectsQrScanPromptsWithAccentFolding() {
+        assertTrue(NotifScanner.hasQrScanPrompt("Bà quét mã này để nhận quà nhé"))
+        assertTrue(NotifScanner.hasQrScanPrompt("Quét QR xác thực tài khoản"))
+        assertTrue(NotifScanner.hasQrScanPrompt("Please scan QR code now"))
+        assertFalse(NotifScanner.hasQrScanPrompt("Chiều nay con về ăn cơm"))
+        assertFalse(NotifScanner.hasQrScanPrompt(""))
+    }
 }

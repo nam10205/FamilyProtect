@@ -26,14 +26,18 @@ fun statsOf(events: List<Event>, since: Long): Stats {
     for (e in events) {
         if (e.time < since) continue
         when (e.type) {
-            EventType.LINK_BLOCKED -> linksBlocked++
+            EventType.LINK_BLOCKED,
+            EventType.QR_RISK,
+            -> linksBlocked++
             EventType.CALL_BLOCKED,
             EventType.CALL_SOS,
             EventType.CALL_BURST,
             EventType.COMBO_RISK,
             -> callsFiltered++
             EventType.APK_RISK -> harmfulApps++
-            EventType.MSG_SCAM -> messagesFlagged++
+            EventType.MSG_SCAM,
+            EventType.FAKE_FRIEND,
+            -> messagesFlagged++
             EventType.A11Y_ENABLED,
             EventType.HEARTBEAT_LOST,
             EventType.MONEY_LOST,

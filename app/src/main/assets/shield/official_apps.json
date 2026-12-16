@@ -1,0 +1,13 @@
+[
+  {"name": "Agribank", "pkgs": ["com.vnpay.Agribank3g"], "certs": []},
+  {"name": "Vietcombank", "pkgs": ["com.VCB"], "certs": []},
+  {"name": "BIDV", "pkgs": ["com.vnpay.bidv"], "certs": []},
+  {"name": "MB", "pkgs": ["com.mbmobile"], "certs": []},
+  {"name": "VPBank NEO", "pkgs": ["com.vnpay.vpbankonline"], "certs": []},
+  {"name": "ACB ONE", "pkgs": ["mobile.acb.com.vn"], "certs": []},
+  {"name": "Techcombank", "pkgs": ["vn.com.techcombank.bb.app"], "certs": []},
+  {"name": "TPBank", "pkgs": ["com.tpb.mb.gprsandroid"], "certs": []},
+  {"name": "VNeID", "pkgs": [], "certs": []},
+  {"name": "VssID", "pkgs": ["com.bhxhapp"], "certs": []},
+  {"name": "eTax Mobile", "aliases": ["eTax"], "pkgs": ["com.etax.icanhan"], "certs": []}
+]

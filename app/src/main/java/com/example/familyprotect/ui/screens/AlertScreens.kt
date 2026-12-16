@@ -627,7 +627,7 @@ private fun Pulse(initial: String, animate: Boolean, modifier: Modifier = Modifi
 /* ======================= FULL-PAGE RESULTS ======================= */
 
 @Composable
-private fun ResultHead(icon: ImageVector, tone: TileTone, title: String, body: String) {
+internal fun ResultHead(icon: ImageVector, tone: TileTone, title: String, body: String) {
     Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spot(icon, tone, 128.dp)
         Text(title, style = FpType.Display, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 18.dp))
@@ -849,11 +849,33 @@ internal fun apkAlertNote(
     }
 }
 
+internal fun apkScreenHeader(
+    appName: String?,
+    pkg: String?,
+    fake: String?,
+    vi: Boolean,
+): Pair<String, String> {
+    val headTitle = when {
+        fake != null -> if (vi) "Ứng dụng giả mạo $fake" else "Fake $fake app"
+        vi -> "Ứng dụng nguy hiểm"
+        else -> "Harmful app"
+    }
+    val displayTitle = appName ?: pkg ?: fake ?: if (vi) "VNeID Cập nhật" else "VNeID Update"
+    val displaySub = when {
+        fake != null -> if (vi) "Không phải bản chính thức của $fake" else "Not the official $fake app"
+        appName != null && pkg != null -> if (vi) "$pkg · Không phải CH Play" else "$pkg · Not Google Play"
+        appName != null || pkg != null -> if (vi) "Nguồn: cài từ ngoài CH Play" else "Source: installed outside Google Play"
+        else -> if (vi) "Nguồn: tin nhắn Zalo, không phải CH Play" else "Source: a Zalo message, not Google Play"
+    }
+    return headTitle to "$displayTitle\n$displaySub"
+}
+
 @Composable
 fun ApkScreen(state: AppState) {
     val appName = state.args["name"]?.takeIf { it.isNotBlank() }
     val pkg = state.args["pkg"]?.takeIf { it.isNotBlank() }
-    val isReal = (appName != null || pkg != null) && !state.demoMode
+    val fake = state.args["fake"]?.takeIf { it.isNotBlank() }
+    val isReal = (appName != null || pkg != null || fake != null) && !state.demoMode
     val contacts by FamilyStore.contacts.collectAsState()
     val paired by FamilyStore.pairedFlow.collectAsState()
     val vi = LocalLang.current == Lang.VI
@@ -862,12 +884,7 @@ fun ApkScreen(state: AppState) {
     } else {
         "Minh"
     }
-    val displayTitle = appName ?: pkg ?: tr("VNeID Cập nhật", "VNeID Update")
-    val displaySub = when {
-        appName != null && pkg != null -> "$pkg · ${tr("Không phải CH Play", "Not Google Play")}"
-        appName != null || pkg != null -> tr("Nguồn: cài từ ngoài CH Play", "Source: installed outside Google Play")
-        else -> tr("Nguồn: tin nhắn Zalo, không phải CH Play", "Source: a Zalo message, not Google Play")
-    }
+    val (headTitle, headBody) = apkScreenHeader(appName = appName, pkg = pkg, fake = fake, vi = vi)
     val permRows = remember(state.args["reasons"]) {
         selectApkPermissionRows(state.args["reasons"])
     }
@@ -877,8 +894,8 @@ fun ApkScreen(state: AppState) {
             ResultHead(
                 FpIcons.Package,
                 TileTone.Warn,
-                tr("Ứng dụng nguy hiểm", "Harmful app"),
-                "$displayTitle\n$displaySub",
+                headTitle,
+                headBody,
             )
             SectionHeader(tr("Quyền ứng dụng yêu cầu", "Permissions requested"))
             FpCard(padding = 0.dp) {
@@ -900,6 +917,72 @@ fun ApkScreen(state: AppState) {
         Foot {
             FpButton(tr("Gỡ cài đặt", "Uninstall"), { state.go(Screen.Home); state.say(removed) }, big = true)
             FpButton(tr("Hỏi ý kiến người thân", "Ask family first"), { state.call(CallSource.Home) }, tone = Tone.Outline, icon = FpIcons.Phone)
+        }
+    }
+}
+
+internal fun fakeFriendBody(
+    name: String?,
+    contact: String,
+    vi: Boolean,
+): String = if (name != null) {
+    if (vi) {
+        "Tài khoản tên $name vừa gửi lời mời kết bạn trên Zalo. Tên này giống $contact trong danh bạ người thân. Kẻ gian hay lập tài khoản mới trùng tên người nhà để hỏi vay tiền."
+    } else {
+        "An account named $name just sent you a friend request on Zalo. This name looks like $contact in your family contacts. Scammers often make new accounts with a relative's name to ask for money."
+    }
+} else {
+    if (vi) {
+        "Có tài khoản vừa gửi lời mời kết bạn trên Zalo với tên giống $contact trong danh bạ người thân. Kẻ gian hay lập tài khoản mới trùng tên người nhà để hỏi vay tiền."
+    } else {
+        "An account just sent you a friend request on Zalo with a name similar to $contact in your family contacts. Scammers often make new accounts with a relative's name to ask for money."
+    }
+}
+
+@Composable
+fun FakeFriendScreen(state: AppState) {
+    val ctx = LocalContext.current
+    val contacts by FamilyStore.contacts.collectAsState()
+    val vi = LocalLang.current == Lang.VI
+    val contact = state.args["contact"]?.takeIf { it.isNotBlank() }
+        ?: if (state.demoMode) "Minh" else contacts.firstOrNull()?.name ?: tr("người thân", "your family")
+    val name = state.args["name"]?.takeIf { it.isNotBlank() }
+        ?: if (state.demoMode) "Minh Nguyễn" else null
+    val phone = state.args["phone"]?.takeIf { it.isNotBlank() }
+        ?: if (state.demoMode) {
+            "0912345678"
+        } else {
+            contacts.firstOrNull { it.name == contact }?.phone?.takeIf { it.isNotBlank() }
+        }
+
+    Column(Modifier.fillMaxSize().background(Fp.Bg)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).statusBarsPadding()) {
+            ResultHead(
+                FpIcons.Users,
+                TileTone.Warn,
+                tr("Cẩn thận lời mời kết bạn này", "Careful with this friend request"),
+                fakeFriendBody(name = name, contact = contact, vi = vi),
+            )
+        }
+        Foot {
+            if (phone != null) {
+                FpButton(
+                    tr("Gọi $contact để hỏi", "Call $contact to check"),
+                    {
+                        runCatching {
+                            ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                        }
+                    },
+                    big = true,
+                    icon = FpIcons.Phone,
+                )
+            }
+            FpButton(
+                tr("Đóng", "Close"),
+                { state.go(Screen.Home) },
+                tone = if (phone != null) Tone.Outline else Tone.Primary,
+                big = phone == null,
+            )
         }
     }
 }

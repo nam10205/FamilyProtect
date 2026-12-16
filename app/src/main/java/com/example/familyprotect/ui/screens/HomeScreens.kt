@@ -209,10 +209,12 @@ private fun formatDayTitle(dayStart: Long, todayStart: Long, vi: Boolean): Strin
 
 private fun eventIcon(type: EventType): ImageVector = when (type) {
     EventType.LINK_BLOCKED -> FpIcons.Unlink
+    EventType.QR_RISK -> FpIcons.Alert
     EventType.CALL_BLOCKED, EventType.CALL_BURST -> FpIcons.PhoneOff
     EventType.CALL_SOS -> FpIcons.Phone
     EventType.COMBO_RISK -> FpIcons.Bank
     EventType.MSG_SCAM -> FpIcons.Message
+    EventType.FAKE_FRIEND -> FpIcons.Users
     EventType.APK_RISK -> FpIcons.Package
     EventType.A11Y_ENABLED -> FpIcons.Hand
     EventType.HEARTBEAT_LOST -> FpIcons.Pulse
@@ -335,6 +337,17 @@ fun HomeScreen(state: AppState) = TabPage(bar = {}) {
                 modifier = Modifier.weight(1f),
             ) { state.go(Screen.Guide) }
         }
+    }
+
+    Spacer(Modifier.height(12.dp))
+    FpCard(padding = 0.dp) {
+        ListRow(
+            title = tr("Quét mã QR an toàn", "Scan a QR code safely"),
+            icon = FpIcons.QrCode,
+            tone = TileTone.Info,
+            onClick = { state.go(Screen.QrScan) },
+            divider = false,
+        )
     }
 
     SectionHeader(tr("Tuần này đã chặn", "Blocked this week"), tr("Xem tất cả", "View all")) { state.go(Screen.Activity) }

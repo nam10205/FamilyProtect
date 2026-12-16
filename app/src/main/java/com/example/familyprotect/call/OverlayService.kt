@@ -6,8 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
@@ -18,14 +21,30 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import com.example.familyprotect.R
 import com.example.familyprotect.core.Services
+import com.example.familyprotect.ui.theme.Fp
 import kotlin.math.abs
 
 class OverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var currentView: View? = null
+    private var bubbleView: View? = null
+    private var bubbleTimerView: TextView? = null
+    private var bubbleParams: WindowManager.LayoutParams? = null
+    private var bubbleAttached = false
+    private val bubbleHandler = Handler(Looper.getMainLooper())
+    private val bubbleTick = object : Runnable {
+        override fun run() {
+            if (bubbleView == null) return
+            updateBubbleState()
+            if (bubbleView != null) {
+                bubbleHandler.postDelayed(this, BUBBLE_TICK_MS)
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -62,6 +81,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        clearBubbleState()
         removeCurrentView()
         isRunning = false
         super.onDestroy()
@@ -81,6 +101,7 @@ class OverlayService : Service() {
     }
 
     private fun showIncomingView(phone: String?) {
+        clearBubbleState()
         val view = LayoutInflater.from(this).inflate(R.layout.call_overlay, null)
         val phoneText = view.findViewById<TextView>(R.id.overlayPhone)
         val sosButton = view.findViewById<Button>(R.id.overlaySosButton)
@@ -116,8 +137,21 @@ class OverlayService : Service() {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun showBubbleView() {
+        if (bubbleView != null) {
+            updateBubbleState()
+            return
+        }
+        removeCurrentView()
+
         val view = LayoutInflater.from(this).inflate(R.layout.call_bubble, null)
         val bubbleButton = view.findViewById<TextView>(R.id.bubbleSosButton)
+        val timerView = view.findViewById<TextView>(R.id.bubbleTimer).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(12).toFloat()
+                setColor(Fp.Warn.toArgb())
+            }
+        }
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -179,8 +213,70 @@ class OverlayService : Service() {
             }
         }
 
-        attachOverlayView(view, params)
+        bubbleView = view
+        bubbleTimerView = timerView
+        bubbleParams = params
+        bubbleAttached = false
+
+        updateBubbleState()
+        if (bubbleView != null) {
+            bubbleHandler.removeCallbacks(bubbleTick)
+            bubbleHandler.postDelayed(bubbleTick, BUBBLE_TICK_MS)
+        }
     }
+
+    private fun updateBubbleState() {
+        val view = bubbleView ?: return
+        val params = bubbleParams ?: return
+        val timerView = bubbleTimerView ?: return
+
+        if (!Settings.canDrawOverlays(this)) {
+            stopOverlay()
+            return
+        }
+
+        // Banking apps check for overlay windows; detach from WindowManager while keeping state/position.
+        if (CallTimer.shouldHide(ForegroundApp.latest(this))) {
+            if (bubbleAttached) {
+                runCatching { windowManager?.removeViewImmediate(view) }
+                if (currentView === view) {
+                    currentView = null
+                }
+                bubbleAttached = false
+            }
+            return
+        }
+
+        val call = StrangerCalls.current.value
+        val text = if (call != null) {
+            val elapsed = (System.currentTimeMillis() - call.startedAt).coerceAtLeast(0L)
+            CallTimer.bubbleText(elapsed, isVietnamese())
+        } else {
+            null
+        }
+        if (text != null) {
+            if (timerView.text != text) timerView.text = text
+            if (timerView.visibility != View.VISIBLE) timerView.visibility = View.VISIBLE
+        } else if (timerView.visibility != View.GONE) {
+            timerView.visibility = View.GONE
+        }
+
+        if (!bubbleAttached) {
+            attachOverlayView(view, params)
+            bubbleAttached = currentView === view
+        }
+    }
+
+    private fun clearBubbleState() {
+        bubbleHandler.removeCallbacks(bubbleTick)
+        bubbleView = null
+        bubbleTimerView = null
+        bubbleParams = null
+        bubbleAttached = false
+    }
+
+    private fun isVietnamese(): Boolean =
+        getSharedPreferences("fp", MODE_PRIVATE).getString("lang", "vi") != "en"
 
     private fun attachOverlayView(view: View, params: WindowManager.LayoutParams) {
         removeCurrentView()
@@ -202,6 +298,7 @@ class OverlayService : Service() {
     }
 
     private fun stopOverlay() {
+        clearBubbleState()
         removeCurrentView()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -220,6 +317,7 @@ class OverlayService : Service() {
 
     companion object {
         private const val TAG = "OverlayService"
+        private const val BUBBLE_TICK_MS = 2_000L
         const val ACTION_SHOW_INCOMING = "com.example.familyprotect.call.SHOW_INCOMING"
         const val ACTION_SHOW_BUBBLE = "com.example.familyprotect.call.SHOW_BUBBLE"
         const val ACTION_HIDE = "com.example.familyprotect.call.HIDE"
