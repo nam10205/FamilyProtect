@@ -37,7 +37,10 @@ object FriendRequest {
                 findWordSequence(titleWords, words) >= 0
             }
             if (!titleHasMarker && TextNorm.fold(cleanTitle) != "zalo") {
-                return cleanTitle
+                // A person's name in the title is also how an ordinary chat message looks, so only
+                // treat it as a request when the text itself opens with the marker.
+                val textWords = foldedWords(text)
+                return cleanTitle.takeIf { findWordSequence(textWords, matchedMarkerWords) == 0 }
             }
         }
 

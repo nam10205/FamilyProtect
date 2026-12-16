@@ -234,7 +234,7 @@ class NotifScanner : NotificationListenerService() {
         private const val SCAM_THRESHOLD = 60
         private const val ALERT_CHANNEL_ID = "shield_alerts"
         private const val ALERT_NOTIF_BASE = 3000
-        private const val FAKE_FRIEND_NOTIF_BASE = 4000
+        private const val FAKE_FRIEND_NOTIF_BASE = 5000
 
         internal val TARGET_PACKAGES = setOf(
             "com.google.android.apps.messaging",

@@ -57,4 +57,9 @@ class FriendRequestTest {
         assertNull(FriendRequest.parseName("Zalo", "..."))
         assertTrue(FriendRequest.MARKERS.isNotEmpty())
     }
+
+    @Test
+    fun chat_message_mentioning_request_is_not_a_request() {
+        assertNull(FriendRequest.parseName("Minh", "Con gửi lời mời kết bạn cho mẹ rồi đấy"))
+    }
 }
